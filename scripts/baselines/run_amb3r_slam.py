@@ -94,6 +94,8 @@ def right_dir(seq: Path) -> Path:
         return seq / "right"
     calib = json.loads((seq / "calib.json").read_text())
     dirs = calib.get("right_dirs") or {}
+    if not dirs:
+        raise FileNotFoundError(f"{seq}: no right/ folder and no right_dirs in calib.json for the stereo setup")
     b = calib.get("baseline")
     key = f"{float(b):.2f}" if b is not None and f"{float(b):.2f}" in dirs else next(iter(dirs))
     return seq / dirs[key]
@@ -112,6 +114,15 @@ def stream_part(seq: Path, sensor: str, a=0, b=None):
     elif sensor == "rgbd":
         part["depth"] = [str(seq / "depth" / p.name) for p in imgs]
         part["depth_scale"] = float(calib.get("depth_scale", 1000.0))
+    # A missing image, right image or depth map would otherwise reach the driver as an unreadable frame and run the
+    # stereo or RGB-D setup without its metric input: fail before any run starts.
+    if not imgs:
+        raise FileNotFoundError(f"{seq}: no images in {image_dir(seq)} for frames [{a}, {b})")
+    for k in ("right", "depth"):
+        missing = [f for f in part.get(k, []) if not os.path.isfile(f)]
+        if missing:
+            raise FileNotFoundError(f"{seq}: {len(missing)} of {len(part[k])} {k} files missing for the {sensor} setup, "
+                                    f"e.g. {missing[0]}")
     return part
 
 
