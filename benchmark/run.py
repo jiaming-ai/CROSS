@@ -630,8 +630,8 @@ class Job:
             if (d / "result.json").is_file() and not a.force and track not in a.redo:
                 continue
             d.mkdir(parents=True, exist_ok=True)
-            if a.system == "vggt_slam":       # --protocol session restores the map run's saved state
-                extra = list(extra) + ["--map-dir", map_dir]
+            if a.system in ("vggt_slam", "mast3r_slam"):  # --protocol session: the map run's saved state (VGGT-SLAM 2.0),
+                extra = list(extra) + ["--map-dir", map_dir]   # the map run to compare the session's map with (MASt3R-SLAM)
             rc, dt = sh(self.concat_cmd(self.scene["map"], q, d, [str(e) for e in extra] + ["--timeout", a.concat_timeout]),
                         d / "bench.log", a.concat_timeout * (a.concat_max_trials + 1))
             if not (d / "reloc_summary.json").is_file():

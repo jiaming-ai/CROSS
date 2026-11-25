@@ -1,12 +1,33 @@
+diff --git a/config/cross_eval.yaml b/config/cross_eval.yaml
+new file mode 100644
+index 0000000..275e3db
+--- /dev/null
++++ b/config/cross_eval.yaml
+@@ -0,0 +1,7 @@
++# CROSS benchmark (scripts/baselines/run_mast3r_slam.py): upstream's evaluation configuration (eval_calib.yaml:
++# calibrated, single_thread, i.e. the back end finishes each keyframe / relocalization before the next frame) on every
++# frame (subsample 1: every system in the benchmark sees all frames of the 10 Hz sequences).
++inherit: "config/eval_calib.yaml"
++
++dataset:
++  subsample: 1
 diff --git a/main.py b/main.py
-index 20cfbbc..9e54cff 100644
+index 20cfbbc..fd31648 100644
 --- a/main.py
 +++ b/main.py
-@@ -21,7 +21,20 @@ from mast3r_slam.mast3r_utils import (
+@@ -1,5 +1,6 @@
+ import argparse
+ import datetime
++import json
+ import pathlib
+ import sys
+ import time
+@@ -21,7 +22,21 @@ from mast3r_slam.mast3r_utils import (
  )
  from mast3r_slam.multiprocess_utils import new_queue, try_get_msg
  from mast3r_slam.tracker import FrameTracker
 -from mast3r_slam.visualization import WindowMsg, run_visualization
++import mast3r_slam.cross_eval as cross  # benchmark hooks (CROSS scripts/baselines/mast3r_slam.patch)
 +try:
 +    from mast3r_slam.visualization import WindowMsg, run_visualization
 +except ModuleNotFoundError:  # headless (--no-viz) use without the in3d/imgui viewer
@@ -24,54 +45,485 @@ index 20cfbbc..9e54cff 100644
  import torch.multiprocessing as mp
  
  
-@@ -89,6 +102,9 @@ def run_backend(cfg, model, states, keyframes, K):
+@@ -77,18 +92,35 @@ def run_backend(cfg, model, states, keyframes, K):
+     device = keyframes.device
+     factor_graph = FactorGraph(model, keyframes, K, device)
+     retrieval_database = load_retriever(model)
++    session = cross.BackendSession(factor_graph, retrieval_database)
+ 
+     mode = states.get_mode()
+     while mode is not Mode.TERMINATED:
+         mode = states.get_mode()
++        if cross.backend_command(states, session):  # keep / restore the map for a new session
++            continue
+         if mode == Mode.INIT or states.is_paused():
+             time.sleep(0.01)
+             continue
+         if mode == Mode.RELOC:
++            # single_thread: relocalize the frame the main loop queued, once (otherwise this loop relocalizes whatever
++            # frame the shared state holds, also before the main loop has set it and while it overwrites it)
++            if config["single_thread"] and not cross.reloc_requested(states):
++                time.sleep(0.005)
++                continue
+             frame = states.get_frame()
              success = relocalization(frame, keyframes, factor_graph, retrieval_database)
              if success:
-                 states.set_mode(Mode.TRACKING)
-+                with states.lock:          # the relocalization's edges, for the edge log written at the end
++                finite = cross.check_finite(states, keyframes, "relocalization")
++                with keyframes.lock:
++                    T_reloc = keyframes.T_WC[len(keyframes) - 1].clone()
++                with states.lock:
++                    if finite:  # the next frame starts from the relocalized keyframe, not from the pose before the loss
++                        states.T_WC[:] = T_reloc
 +                    states.edges_ii[:] = factor_graph.ii.cpu().tolist()
 +                    states.edges_jj[:] = factor_graph.jj.cpu().tolist()
+                 states.set_mode(Mode.TRACKING)
++            cross.handoff()  # the relocalized keyframe and the shared pose are written before the main loop goes on
              states.dequeue_reloc()
              continue
          idx = -1
-@@ -227,6 +243,7 @@ if __name__ == "__main__":
+@@ -136,6 +168,8 @@ def run_backend(cfg, model, states, keyframes, K):
+             factor_graph.solve_GN_calib()
+         else:
+             factor_graph.solve_GN_rays()
++        cross.check_finite(states, keyframes, f"the optimisation of keyframe {idx}")
++        cross.handoff()  # the optimised poses are written before the main loop goes on
  
+         with states.lock:
+             if len(states.global_optimizer_tasks) > 0:
+@@ -156,6 +190,11 @@ if __name__ == "__main__":
+     parser.add_argument("--save-as", default="default")
+     parser.add_argument("--no-viz", action="store_true")
+     parser.add_argument("--calib", default="")
++    parser.add_argument("--map-frames", type=int, default=0,
++                        help="with --trials: the dataset's first N frames are the map session")
++    parser.add_argument("--trials", default="",
++                        help="JSON file of [first, end) frame ranges after the map; each runs as a new session in the map")
++    parser.add_argument("--no-recon", action="store_true", help="do not save the point cloud and keyframe images")
+ 
+     args = parser.parse_args()
+ 
+@@ -185,6 +224,7 @@ if __name__ == "__main__":
+ 
+     keyframes = SharedKeyframes(manager, h, w)
+     states = SharedStates(manager, h, w)
++    cross.add_shared(manager, states)
+ 
+     if not args.no_viz:
+         viz = mp.Process(
+@@ -225,12 +265,38 @@ if __name__ == "__main__":
+     backend = mp.Process(target=run_backend, args=(config, model, states, keyframes, K))
+     backend.start()
+ 
++    order = list(range(len(dataset)))
++    trials, starts, ends = [], {}, {}
++    if args.trials:
++        trials = [tuple(t) for t in json.loads(pathlib.Path(args.trials).read_text())]
++        assert config["single_thread"] and config["dataset"]["subsample"] == 1, "trials need single_thread, subsample 1"
++        assert all(args.map_frames <= a < b <= len(dataset) for a, b in trials), "trials must follow the map frames"
++        order = list(range(args.map_frames)) + [j for a, b in trials for j in range(a, b)]
++        pos = args.map_frames
++        for t, (a, b) in enumerate(trials):
++            starts[pos], ends[pos + b - a - 1] = t, t
++            pos += b - a
++    session = cross.Session(states, keyframes, tracker, backend, device)
++    records = []  # per processed frame: (frame id, keyframe tracked against, relative pose, status)
++    trial, t_trial = -1, 0.0
++    add_new_kf, last_mode = False, Mode.INIT
++
      i = 0
++    step = 0
      fps_timer = time.time()
-+    frame_rel = []
  
      frames = []
  
-@@ -303,6 +320,12 @@ if __name__ == "__main__":
+     while True:
++        if step in starts and starts[step] != trial:  # a trial: a new session in the map
++            trial, t_trial = starts[step], time.time()
++            session.begin(records)
++            add_new_kf, last_mode = False, Mode.RELOC
++            if trial == 0:  # the map at the boundary, before any trial frame (as a run on the map frames alone)
++                save_dir, seq_name = eval.prepare_savedir(args, dataset)
++                cross.write_outputs(save_dir, f"{seq_name}_map", dataset.timestamps, states, keyframes, records,
++                                    {"frames": len(records), "nonfinite": False})
++            print(f"CROSS_SESSION_BEGIN {trial} frames {trials[trial][0]}-{trials[trial][1]}", flush=True)
+         mode = states.get_mode()
+         msg = try_get_msg(viz2main)
+         last_msg = msg if msg is not None else last_msg
+@@ -246,9 +312,10 @@ if __name__ == "__main__":
+         if not last_msg.is_paused:
+             states.unpause()
+ 
+-        if i == len(dataset):
++        if step == len(order):
+             states.set_mode(Mode.TERMINATED)
+             break
++        i = order[step]
+ 
+         timestamp, img = dataset[i]
+         if save_frames:
+@@ -257,7 +324,7 @@ if __name__ == "__main__":
+         # get frames last camera pose
+         T_WC = (
+             lietorch.Sim3.Identity(1, device=device)
+-            if i == 0
++            if step == 0
+             else states.get_frame().T_WC
+         )
+         frame = create_frame(i, img, T_WC, img_size=dataset.img_size, device=device)
+@@ -267,51 +334,86 @@ if __name__ == "__main__":
+             X_init, C_init = mast3r_inference_mono(model, frame)
+             frame.update_pointmap(X_init, C_init)
+             keyframes.append(frame)
++            cross.handoff()  # the keyframe is written before the back end reads it
+             states.queue_global_optimization(len(keyframes) - 1)
+             states.set_mode(Mode.TRACKING)
+             states.set_frame(frame)
+-            i += 1
++            records.append(cross.frame_record(i, keyframes, len(keyframes) - 1, frame, cross.S_INIT))
++            last_mode = mode
++            step += 1
+             continue
+ 
++        kf_idx = len(keyframes) - 1  # the keyframe the tracker uses
+         if mode == Mode.TRACKING:
++            if last_mode == Mode.RELOC:  # first frame after a relocalization: matched against a new keyframe
++                tracker.reset_idx_f2k()
+             add_new_kf, match_info, try_reloc = tracker.track(frame)
+             if try_reloc:
+                 states.set_mode(Mode.RELOC)
+             states.set_frame(frame)
++            if not try_reloc:
++                cross.flag_frame(states, frame)
++            records.append(cross.frame_record(i, keyframes, kf_idx, frame, cross.S_LOST if try_reloc else cross.S_TRACKED))
+ 
+         elif mode == Mode.RELOC:
++            add_new_kf = False  # (upstream keeps the last tracked frame's value here; it is False after a loss)
+             X, C = mast3r_inference_mono(model, frame)
+             frame.update_pointmap(X, C)
+             states.set_frame(frame)
++            cross.handoff()  # the frame is written before the back end relocalizes it
+             states.queue_reloc()
+             # In single threaded mode, make sure relocalization happen for every frame
+             while config["single_thread"]:
+                 with states.lock:
+                     if states.reloc_sem.value == 0:
+                         break
++                cross.require_alive(backend)
+                 time.sleep(0.01)
++            records.append(cross.frame_record(i, keyframes, kf_idx, frame, cross.S_RELOC))
+ 
+         else:
+             raise Exception("Invalid mode")
+ 
+         if add_new_kf:
+             keyframes.append(frame)
++            cross.handoff()  # the keyframe is written before the back end reads it
+             states.queue_global_optimization(len(keyframes) - 1)
+             # In single threaded mode, wait for the backend to finish
+             while config["single_thread"]:
+                 with states.lock:
                      if len(states.global_optimizer_tasks) == 0:
                          break
++                cross.require_alive(backend)
                  time.sleep(0.01)
-+        # per-frame pose relative to the keyframe it was tracked against (composed with the final keyframe
-+        # poses when saving, so that every frame gets a pose that reflects the global optimization)
-+        with keyframes.lock:
-+            kf_idx = len(keyframes) - 1
-+            T_kf = lietorch.Sim3(keyframes.T_WC[kf_idx].clone())
-+        frame_rel.append((i, kf_idx, (T_kf.inv() * frame.T_WC).data.cpu().clone(), int(mode == Mode.TRACKING or add_new_kf)))
++        last_mode = mode
          # log time
-         if i % 30 == 0:
-             FPS = i / (time.time() - fps_timer)
-@@ -312,6 +335,19 @@ if __name__ == "__main__":
-     if dataset.save_results:
+-        if i % 30 == 0:
+-            FPS = i / (time.time() - fps_timer)
++        if step % 30 == 0:
++            FPS = step / (time.time() - fps_timer)
+             print(f"FPS: {FPS}")
+-        i += 1
+-
+-    if dataset.save_results:
++        if cross.nonfinite(states):  # a failed run: stop the trial (or the run, in the map) here
++            if trial < 0:
++                print("CROSS_NONFINITE: stopping the run", flush=True)
++                states.set_mode(Mode.TERMINATED)
++                break
++            while step not in ends:
++                step += 1
++        if step in ends:  # the trial's last frame: its outputs
++            cross.wait_until(lambda: cross.drained(states), backend)
++            save_dir, seq_name = eval.prepare_savedir(args, dataset)
++            cross.write_outputs(save_dir, f"{seq_name}_t{trial}", dataset.timestamps, states, keyframes, records,
++                                {"trial": trial, "first": trials[trial][0], "end": trials[trial][1],
++                                 "map_keyframes": session.n_map_keyframes, "nonfinite": cross.nonfinite(states),
++                                 "seconds": time.time() - t_trial}, count_from=session.n_map_records)
++            print(f"CROSS_TRIAL_DONE {trial}", flush=True)
++        step += 1
++
++    if dataset.save_results and (not trials or trial < 0):  # (trials: the map failed before the first trial)
          save_dir, seq_name = eval.prepare_savedir(args, dataset)
-         eval.save_traj(save_dir, f"{seq_name}.txt", dataset.timestamps, keyframes)
-+        with open(pathlib.Path(save_dir) / f"{seq_name}_all.txt", "w") as f:
-+            for fi, kf_idx, rel, tracked in frame_rel:
-+                T_kf = lietorch.Sim3(keyframes.T_WC[kf_idx].clone().cpu())
-+                T_WC = eval.as_SE3(T_kf * lietorch.Sim3(rel))
-+                x, y, z, qx, qy, qz, qw = T_WC.data.numpy().reshape(-1)
-+                f.write(f"{dataset.timestamps[fi]} {x} {y} {z} {qx} {qy} {qz} {qw} {tracked}\n")
-+        # edges of the final factor graph as dataset frame ids "i j adjacent" (adjacent = consecutive keyframes): a
-+        # non-adjacent edge is a retrieval / relocalization link between places, an adjacent one sequential tracking
-+        with states.lock:
-+            edges = list(zip(list(states.edges_ii), list(states.edges_jj)))
-+        with open(pathlib.Path(save_dir) / f"{seq_name}_edges.txt", "w") as f:
-+            for ki, kj in edges:
-+                f.write(f"{int(keyframes.dataset_idx[ki])} {int(keyframes.dataset_idx[kj])} {int(abs(ki - kj) == 1)}\n")
+-        eval.save_traj(save_dir, f"{seq_name}.txt", dataset.timestamps, keyframes)
++        if config["single_thread"]:
++            cross.wait_until(lambda: cross.drained(states), backend)
++        cross.write_outputs(save_dir, seq_name + ("_map" if trials else ""), dataset.timestamps, states, keyframes,
++                            records, {"frames": len(records), "nonfinite": cross.nonfinite(states)})
++    if dataset.save_results and not trials and not args.no_recon:
          eval.save_reconstruction(
              save_dir,
              f"{seq_name}.ply",
+diff --git a/mast3r_slam/cross_eval.py b/mast3r_slam/cross_eval.py
+new file mode 100644
+index 0000000..05fc13e
+--- /dev/null
++++ b/mast3r_slam/cross_eval.py
+@@ -0,0 +1,257 @@
++"""Benchmark hooks of the CROSS benchmark (scripts/baselines/mast3r_slam.patch; read with run_mast3r_slam.py).
++
++Per-frame poses with the system's own localization state, a map session followed by trials that each run as a new
++session in that map (snapshot / restore of the map), the hand-off of shared CUDA tensors between the main loop and the
++back end, checks for non-finite poses and for a dead back end.  Nothing here changes how MASt3R-SLAM tracks,
++relocalizes or optimises.  CROSS_MAST3R_FAULT (tests only) injects a non-finite keyframe pose.
++"""
++
++import copy
++import json
++import os
++import pathlib
++import time
++
++import lietorch
++import torch
++
++import mast3r_slam.evaluate as eval
++from mast3r_slam.frame import Mode
++
++# per-frame state written in the last column of <seq>_all.txt
++RELOC_FAILED = 0   # processed in relocalization mode and not relocalized: no pose
++LOST = 1           # its own track() failed: no pose (the frame only carries its initial guess)
++TRACKED = 2        # its own track() succeeded (or the first frame of the map): pose in the map
++RELOCALIZED = 3    # relocalized by the back end into a keyframe: that keyframe's pose
++# frame status while running
++S_INIT, S_TRACKED, S_LOST, S_RELOC = "init", "tracked", "lost", "reloc"
++
++CMD_NONE, CMD_SNAPSHOT, CMD_RESTORE = 0, 1, 2
++# test hook (off unless set): "nonfinite:<n>" turns the pose of the n-th keyframe non-finite once, when it is checked
++FAULT = os.environ.get("CROSS_MAST3R_FAULT", "")
++_fault = {"done": False}
++FG_EDGE_FIELDS = ("ii", "jj", "idx_ii2jj", "idx_jj2ii", "valid_match_j", "valid_match_i", "Q_ii2jj", "Q_jj2ii")
++KF_MUTABLE = ("T_WC", "X", "C", "N", "N_updates")
++
++
++def add_shared(manager, states):
++    """Shared values of the hooks (set before the back end starts, so that its copy of `states` has them)."""
++    states.cross_cmd = manager.Value("i", CMD_NONE)
++    states.cross_nonfinite = manager.Value("i", 0)
++
++
++def handoff():
++    """Before this process signals the other one to read shared CUDA tensors that it wrote (a frame queued for
++    relocalization, a new keyframe queued for the back end, the poses of a finished optimisation or relocalization):
++    wait until its own CUDA work is done.  Kernels run asynchronously and the two processes have separate CUDA contexts,
++    so the signal (through the multiprocessing manager) can reach the reader before the writer's kernels have run, and
++    the reader then sees the previous contents (e.g. the back end relocalized with the features of the frame before)."""
++    torch.cuda.synchronize()
++
++
++def require_alive(backend):
++    if backend is not None and not backend.is_alive():
++        raise RuntimeError(f"MASt3R-SLAM back end died (exit code {backend.exitcode})")
++
++
++def wait_until(cond, backend):
++    while True:
++        if cond():
++            return
++        require_alive(backend)
++        time.sleep(0.01)
++
++
++def drained(states):
++    with states.lock:
++        return len(states.global_optimizer_tasks) == 0 and states.reloc_sem.value == 0
++
++
++def reloc_requested(states):
++    with states.lock:
++        return states.reloc_sem.value > 0
++
++
++def nonfinite(states):
++    with states.lock:
++        return states.cross_nonfinite.value != 0
++
++
++def check_finite(states, keyframes, where):
++    """After a solve: every keyframe pose finite?  If not, flag it (the run reports a failed trial / map)."""
++    with keyframes.lock:
++        if FAULT.startswith("nonfinite:") and not _fault["done"] and len(keyframes) >= int(FAULT.split(":")[1]):
++            keyframes.T_WC[len(keyframes) - 1] = float("nan")
++            _fault["done"] = True
++        ok = bool(torch.isfinite(keyframes.T_WC[: len(keyframes)]).all())
++    if not ok:
++        with states.lock:
++            states.cross_nonfinite.value = 1
++        print(f"CROSS_NONFINITE keyframe pose after {where}", flush=True)
++    return ok
++
++
++def flag_frame(states, frame):
++    if not bool(torch.isfinite(frame.T_WC.data).all()):
++        with states.lock:
++            states.cross_nonfinite.value = 1
++        print(f"CROSS_NONFINITE pose of frame {frame.frame_id} after tracking", flush=True)
++
++
++# ------------------------------------------------------------------------------------------------- back end side
++class BackendSession:
++    """The back end's part of the map state: the factor graph and the retrieval database."""
++
++    def __init__(self, factor_graph, retrieval_database):
++        self.fg, self.db, self.snap = factor_graph, retrieval_database, None
++
++    def snapshot(self):
++        self.snap = {"n_edges": int(self.fg.ii.numel()), "ivf": copy.deepcopy(self.db.ivf_builder.ivf),
++                     "kf_counter": self.db.kf_counter, "kf_ids": list(self.db.kf_ids)}
++
++    def restore(self):
++        # a session only appends edges (FactorGraph.add_factors concatenates), so the map's edges are the first n_edges
++        n = self.snap["n_edges"]
++        for name in FG_EDGE_FIELDS:
++            setattr(self.fg, name, getattr(self.fg, name)[:n])
++        self.db.ivf_builder.ivf = copy.deepcopy(self.snap["ivf"])      # a fresh copy for every session
++        self.db.kf_counter = self.snap["kf_counter"]
++        self.db.kf_ids = list(self.snap["kf_ids"])
++
++
++def backend_command(states, session):
++    """Run a snapshot / restore the main loop asked for; True if one ran."""
++    with states.lock:
++        cmd = states.cross_cmd.value
++    if cmd == CMD_NONE:
++        return False
++    if cmd == CMD_SNAPSHOT:
++        session.snapshot()
++    elif cmd == CMD_RESTORE:
++        session.restore()
++    with states.lock:
++        states.cross_cmd.value = CMD_NONE
++    return True
++
++
++# ------------------------------------------------------------------------------------------------- main loop side
++def frame_record(i, keyframes, kf_idx, frame, status):
++    """(frame id, keyframe it was tracked against, pose relative to that keyframe, status)."""
++    with keyframes.lock:
++        T_kf = lietorch.Sim3(keyframes.T_WC[kf_idx].clone())
++    return (i, kf_idx, (T_kf.inv() * frame.T_WC).data.cpu().clone(), status)
++
++
++def _se3_row(T):
++    return " ".join(str(v) for v in eval.as_SE3(T).data.numpy().reshape(-1))
++
++
++def write_frames(path, records, keyframes, count_from=0):
++    """<frame id> <x y z qx qy qz qw> <state> per processed frame.  A frame that is a keyframe at the end gets that
++    keyframe's final pose (tracked: 2, relocalized into a keyframe: 3); any other frame its pose relative to the keyframe
++    it was tracked against, composed with that keyframe's final pose, and state 2 only when its own track() succeeded
++    (1: its track failed, 0: relocalization mode, not relocalized).  Returns the number of non-finite poses and the
++    states of records[count_from:] (a trial's own frames)."""
++    with keyframes.lock:
++        n = len(keyframes)
++        T = keyframes.T_WC[:n].clone().cpu()
++        ids = [int(d) for d in keyframes.dataset_idx[:n].cpu().tolist()]
++    kf_of = {d: k for k, d in enumerate(ids)}
++    n_nonfinite, counts = 0, [0, 0, 0, 0]
++    with open(path, "w") as f:
++        for j, (fi, kf, rel, status) in enumerate(records):
++            if fi in kf_of:
++                Twc = lietorch.Sim3(T[kf_of[fi]])
++                state = TRACKED if status in (S_INIT, S_TRACKED) else RELOCALIZED
++            elif kf < n:
++                Twc = lietorch.Sim3(T[kf]) * lietorch.Sim3(rel)
++                state = TRACKED if status == S_TRACKED else (LOST if status == S_LOST else RELOC_FAILED)
++            else:                      # (cannot happen: a frame's keyframe is never removed)
++                Twc, state = lietorch.Sim3.Identity(1), RELOC_FAILED
++            row = _se3_row(Twc)
++            if state >= TRACKED and not torch.isfinite(Twc.data).all():
++                n_nonfinite += 1
++            if j >= count_from:
++                counts[state] += 1
++            f.write(f"{fi} {row} {state}\n")
++    return n_nonfinite, dict(zip(("reloc_failed", "lost", "tracked", "relocalized"), counts))
++
++
++def write_edges(path, states, keyframes):
++    """Edges of the final factor graph as frame ids "i j adjacent" (adjacent: consecutive keyframe indices)."""
++    with states.lock:
++        edges = list(zip(list(states.edges_ii), list(states.edges_jj)))
++    with keyframes.lock:
++        ids = [int(d) for d in keyframes.dataset_idx[: len(keyframes)].cpu().tolist()]
++    with open(path, "w") as f:
++        for ki, kj in edges:
++            f.write(f"{ids[ki]} {ids[kj]} {int(abs(ki - kj) == 1)}\n")
++
++
++def write_outputs(save_dir, name, timestamps, states, keyframes, records, status, count_from=0):
++    """Keyframe trajectory (upstream eval.save_traj), per-frame poses, edges and a status file (with the frame states
++    of records[count_from:])."""
++    save_dir = pathlib.Path(save_dir)
++    eval.save_traj(save_dir, f"{name}.txt", timestamps, keyframes)
++    status["nonfinite_rows"], status["frame_states"] = write_frames(save_dir / f"{name}_all.txt", records, keyframes,
++                                                                    count_from)
++    write_edges(save_dir / f"{name}_edges.txt", states, keyframes)
++    status["keyframes"] = len(keyframes)
++    status["nonfinite"] = bool(status.get("nonfinite") or status["nonfinite_rows"] > 0)
++    (save_dir / f"{name}_status.json").write_text(json.dumps(status))
++
++
++class Session:
++    """Trials as new sessions in the map: the map is run once, its state is kept at the map / query boundary and
++    restored before every trial (keyframes, factor graph, retrieval database, shared states), and every trial starts
++    like a session that has lost tracking: relocalization mode, no pose, the tracker's matching reset."""
++
++    def __init__(self, states, keyframes, tracker, backend, device):
++        self.states, self.keyframes, self.tracker, self.backend, self.device = states, keyframes, tracker, backend, device
++        self.snap = None
++
++    def _request(self, cmd):
++        with self.states.lock:
++            self.states.cross_cmd.value = cmd
++
++        def done():
++            with self.states.lock:
++                return self.states.cross_cmd.value == CMD_NONE
++        wait_until(done, self.backend)
++
++    def begin(self, records):
++        """Before a trial's first frame: keep (first trial) or restore the map, then reset to a new session."""
++        st, kf = self.states, self.keyframes
++        wait_until(lambda: drained(st), self.backend)
++        if self.snap is None:
++            self._request(CMD_SNAPSHOT)
++            with kf.lock:
++                n = len(kf)
++                kf_data = {k: getattr(kf, k)[:n].clone() for k in KF_MUTABLE}
++            with st.lock:
++                edges = (list(st.edges_ii), list(st.edges_jj))
++            self.snap = {"n_kf": n, "kf": kf_data, "edges": edges, "records": list(records)}
++        else:
++            self._request(CMD_RESTORE)
++            with kf.lock:
++                for k, v in self.snap["kf"].items():
++                    getattr(kf, k)[: self.snap["n_kf"]] = v
++                kf.n_size.value = self.snap["n_kf"]
++            with st.lock:
++                st.edges_ii[:] = self.snap["edges"][0]
++                st.edges_jj[:] = self.snap["edges"][1]
++            records[:] = list(self.snap["records"])
++        with st.lock:
++            st.mode.value = Mode.RELOC                       # as after a tracking loss: relocalize first
++            st.reloc_sem.value = 0
++            st.T_WC[:] = lietorch.Sim3.Identity(1, device=self.device).data    # no pose yet
++            st.cross_nonfinite.value = 0
++        self.tracker.reset_idx_f2k()
++
++    @property
++    def n_map_keyframes(self):
++        return None if self.snap is None else self.snap["n_kf"]
++
++    @property
++    def n_map_records(self):
++        return 0 if self.snap is None else len(self.snap["records"])
