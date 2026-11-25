@@ -598,7 +598,8 @@ class Job:
     def concat_cmd(self, map_seq, query_seq, out, extra):
         script, *flags = self.CONCAT[self.a.system]
         flags = [f.replace("{setup}", self.a.setup) for f in flags]
-        return [PY, script, "--map", self.seq(map_seq), "--query", self.seq(query_seq), "--out", out] + flags + extra
+        return [PY, script, "--map", self.seq(map_seq), "--query", self.seq(query_seq), "--out", out] + flags + \
+            shlex.split(self.a.args) + extra
 
     def concat_map(self, map_seq, out: Path):
         return sh(self.concat_cmd(map_seq, map_seq, out, ["--map-only", "--timeout", self.a.concat_timeout]), out / "bench.log",
@@ -629,6 +630,8 @@ class Job:
             if (d / "result.json").is_file() and not a.force and track not in a.redo:
                 continue
             d.mkdir(parents=True, exist_ok=True)
+            if a.system == "vggt_slam":       # --protocol session restores the map run's saved state
+                extra = list(extra) + ["--map-dir", map_dir]
             rc, dt = sh(self.concat_cmd(self.scene["map"], q, d, [str(e) for e in extra] + ["--timeout", a.concat_timeout]),
                         d / "bench.log", a.concat_timeout * (a.concat_max_trials + 1))
             if not (d / "reloc_summary.json").is_file():
@@ -850,7 +853,8 @@ def main():
                          "cross_mono_ff_odom --setup stereo) in a stereo map (--map-from cross_stereo)")
     ap.add_argument("--variant", default="", help="label of an experiment: results go to <system>@<variant>")
     ap.add_argument("--args", default="", help="extra arguments of the CROSS command (e.g. \"--max-refs 4\"); a --set or "
-                                               "--config here replaces one given by systems.yaml")
+                                               "--config here replaces one given by systems.yaml; for a system without map "
+                                               "persistence, extra arguments of its runner (e.g. \"--protocol session\")")
     a = ap.parse_args()
     Job(a).run()
 

@@ -10,8 +10,16 @@ truth with Sim(3) (monocular) and the same transform evaluates the query part; a
 ground-truth frame before evaluation so the map-relative errors are in metres (see sim3_to_gt).
 VGGT-SLAM 2.0 runs through vggt_slam_headless.py (viser viewer stubbed out, upstream code unmodified).
 
-    python scripts/baselines/run_vggt_slam.py --map <seq> --query <seq> --out <dir> [--map-only] \
-        [--trial-len N] [--trial-stride S] [--max-trials K] [--r-d R] [--timeout SEC] [--submap-size 32] [--max-loops 1]
+--protocol session (the benchmark's protocol for VGGT-SLAM 2.0) replaces the single stream: the map-only run saves the
+solver's state next to the map (<out>/state, vggt_slam_session.py map: main.py unchanged), and every query or trial is a
+new session in that restored map (vggt_slam_session.py query; --map-dir names the map run's folder).  In the single
+stream (--protocol stream) the first query frames share a VGGT batch with the map's last keyframes and that batch's one
+loop usually goes to a map-to-map pair, so the query is glued to the end of the map session and rarely linked to it
+(outputs/2026-11-25_vggt_slam_discrepancy/REPORT.md).  Poses, links and scoring are read the same way for both.
+
+    python scripts/baselines/run_vggt_slam.py --map <seq> --query <seq> --out <dir> [--map-only] [--protocol session]
+        [--map-dir DIR] [--attach-init loop|identity] [--trial-len N] [--trial-stride S] [--max-trials K] [--r-d R]
+        [--timeout SEC] [--submap-size 16] [--max-loops 1]
 
 --map-only writes map_poses.txt (idx state t00..t33, camera-to-world, state 2) and map_time.json.
 Environment: VGGT_SLAM_PY (venv python), VGGT_SLAM_DIR (repo), VGGT_SLAM_TORCH_HOME (weights; default
@@ -39,6 +47,7 @@ VS_DIR = Path(os.environ.get("VGGT_SLAM_DIR", ROOT / "third_party/vggt_slam/VGGT
 PY = Path(os.environ.get("VGGT_SLAM_PY", ROOT / "third_party/vggt_slam/.venv/bin/python"))
 TORCH_HOME = Path(os.environ.get("VGGT_SLAM_TORCH_HOME", VS_DIR.parent / "torch_home"))
 HEADLESS = Path(__file__).resolve().parent / "vggt_slam_headless.py"
+SESSION = Path(__file__).resolve().parent / "vggt_slam_session.py"
 sys.path.insert(0, str(ROOT / "scripts/baselines"))
 sys.path.insert(0, str(ROOT / "scripts"))
 from eval_traj import evaluate, umeyama  # noqa: E402
@@ -91,15 +100,22 @@ def sim3_to_gt(poses, gt_map, n_map):
     return out, float(s)
 
 
-def run_stream(frames, stream: Path, log: Path, traj: Path, args):
-    """Run VGGT-SLAM 2.0 on `frames` (symlinked as 000000.png ...); returns (rc, seconds, peak GPU GB, poses)."""
+def run_stream(frames, stream: Path, log: Path, traj: Path, args, session=None, first_index=0):
+    """Run VGGT-SLAM 2.0 on `frames` (symlinked as <first_index + i>.png); returns (rc, seconds, peak GPU GB, poses).
+    session: None (one stream, vggt_slam_headless.py), ("map", state dir to write) or ("query", state dir to restore)."""
     shutil.rmtree(stream, ignore_errors=True)
     stream.mkdir(parents=True)
     for i, f in enumerate(frames):
-        os.symlink(f, stream / f"{i:06d}.png")
+        os.symlink(f, stream / f"{first_index + i:06d}.png")
     traj.unlink(missing_ok=True)
-    cmd = [str(PY), str(HEADLESS), str(VS_DIR), "--image_folder", str(stream), "--max_loops", str(args.max_loops),
-           "--submap_size", str(args.submap_size), "--log_results", "--skip_dense_log", "--log_path", str(traj)]
+    main_args = ["--image_folder", str(stream), "--max_loops", str(args.max_loops), "--submap_size", str(args.submap_size),
+                 "--log_results", "--skip_dense_log", "--log_path", str(traj)]
+    if session is None:
+        cmd = [str(PY), str(HEADLESS), str(VS_DIR)] + main_args
+    else:
+        mode, state = session
+        cmd = [str(PY), str(SESSION), str(VS_DIR), mode, str(state)] + \
+            (["--attach-init", args.attach_init] if mode == "query" else []) + main_args
     env = dict(os.environ, TORCH_HOME=str(TORCH_HOME), PYTHONUNBUFFERED="1")
     t0 = time.time()
     with open(log, "w") as f:
@@ -147,24 +163,40 @@ def main():
     ap.add_argument("--r-d", type=float, default=2.0)
     ap.add_argument("--timeout", type=float, default=3600.0, help="seconds per run before it is killed")
     ap.add_argument("--submap-size", type=int, default=32, help="VGGT-SLAM 2.0 --submap_size (new keyframes per submap)")
+    ap.add_argument("--protocol", choices=["stream", "session"], default="stream",
+                    help="stream: map session and query in one image stream; session: saved map, the query a new session")
+    ap.add_argument("--map-dir", default=None, help="--protocol session: folder of the map-only run (its state/ is restored)")
+    ap.add_argument("--attach-init", choices=["loop", "identity"], default="loop",
+                    help="--protocol session: initialise the query from its first loop to the map (loop) or leave it at its "
+                         "own gauge for the optimiser to move (identity, as the other runner's adapter)")
     ap.add_argument("--max-loops", type=int, default=1, help="VGGT-SLAM 2.0 --max_loops (1 = default, 0 disables loop closure)")
     ap.add_argument("--sim3", action="store_true", help="ignored: monocular, always evaluated with Sim(3)")
     args = ap.parse_args()
     m, q = Path(args.map).resolve(), Path(args.query).resolve()
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
+    if args.protocol == "session" and not args.map_only and not args.map_dir:
+        sys.exit("--protocol session needs --map-dir (the folder of the map-only run)")
     (out / "args.json").write_text(json.dumps({**vars(args), "vggt_slam_dir": str(VS_DIR), "python": str(PY)}, indent=1))
     lm = images(m)
     n_map = len(lm)
     gt_map = np.loadtxt(m / "poses_left.txt").reshape(-1, 4, 4)
 
     if args.map_only:
-        rc, dt, peak, poses = run_stream(lm, out / "stream_map", out / "vggt_map.log", out / "vggt_map_traj.txt", args)
+        session = None
+        if args.protocol == "session":
+            shutil.rmtree(out / "state", ignore_errors=True)
+            session = ("map", out / "state")
+        rc, dt, peak, poses = run_stream(lm, out / "stream_map", out / "vggt_map.log", out / "vggt_map_traj.txt", args,
+                                         session=session)
         with open(out / "map_poses.txt", "w") as f:
             for i in sorted(poses):
                 if i < n_map:
                     f.write(f"{i} 2 " + " ".join(f"{v:.9f}" for v in poses[i].reshape(-1)) + "\n")
-        info = {"rc": rc, "seconds": dt, "n_frames": n_map, "n_poses": len(poses), "peak_gpu_gb": peak}
+        info = {"rc": rc, "seconds": dt, "n_frames": n_map, "n_poses": len(poses), "peak_gpu_gb": peak,
+                "protocol": args.protocol, "submap_size": args.submap_size}
+        if args.protocol == "session" and rc == 0 and not (out / "state" / "state.json").is_file():
+            rc = info["rc"] = 1                       # a map without its state cannot serve the session queries
         ids = [i for i in sorted(poses) if i < len(gt_map)]
         if len(ids) >= 3:
             src = np.array([poses[i][:3, 3] for i in ids])
@@ -182,9 +214,20 @@ def main():
     if args.max_trials and len(trials) > args.max_trials:
         trials = [trials[i] for i in np.linspace(0, len(trials) - 1, args.max_trials).round().astype(int)]
     all_rows, per_trial_time = [], []
+    state = None
+    if args.protocol == "session":
+        state = Path(args.map_dir or "").resolve() / "state"
+        if not (state / "state.json").is_file():
+            sys.exit(f"--protocol session: no saved map state in {state} (run --map-only --protocol session first)")
+        if json.loads((state / "state.json").read_text()).get("n_frames") != n_map:
+            sys.exit(f"--protocol session: the saved map in {state} is not of {m}")
     for ti, (a, b) in enumerate(trials):
-        rc, dt, peak, poses = run_stream(lm + lq[a:b], out / f"stream_t{ti}", out / f"vggt_t{ti}.log",
-                                         out / f"vggt_t{ti}_traj.txt", args)   # map traversal, then the trial
+        if state is None:                    # map traversal, then the trial
+            rc, dt, peak, poses = run_stream(lm + lq[a:b], out / f"stream_t{ti}", out / f"vggt_t{ti}.log",
+                                             out / f"vggt_t{ti}_traj.txt", args)
+        else:                                # the trial alone, a new session in the restored map (frames n_map + i)
+            rc, dt, peak, poses = run_stream(lq[a:b], out / f"stream_t{ti}", out / f"vggt_t{ti}.log",
+                                             out / f"vggt_t{ti}_traj.txt", args, session=("query", state), first_index=n_map)
         per_trial_time.append({"trial": ti, "rc": rc, "seconds": dt, "start": a, "end": b, "n_poses": len(poses),
                                "peak_gpu_gb": peak})
         poses, scale = sim3_to_gt(poses, gt_map, n_map)
