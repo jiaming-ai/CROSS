@@ -630,7 +630,7 @@ class Job:
             if (d / "result.json").is_file() and not a.force and track not in a.redo:
                 continue
             d.mkdir(parents=True, exist_ok=True)
-            if a.system == "vggt_slam":       # --protocol session restores the map run's saved state
+            if a.system in ("vggt_slam", "amb3r_slam"):   # --protocol session restores the map run's saved state
                 extra = list(extra) + ["--map-dir", map_dir]
             rc, dt = sh(self.concat_cmd(self.scene["map"], q, d, [str(e) for e in extra] + ["--timeout", a.concat_timeout]),
                         d / "bench.log", a.concat_timeout * (a.concat_max_trials + 1))
@@ -768,6 +768,7 @@ class Job:
                         (md / f).unlink()
                 shutil.rmtree(md / "views_map", ignore_errors=True)
                 shutil.rmtree(md / "map.pkl.store", ignore_errors=True)       # CROSS map data (format v2)
+                shutil.rmtree(md / "state", ignore_errors=True)    # stored map of a concat runner's --protocol session
         elif a.task in ("map", "t1") and a.reeval:
             self.reeval_t1(self.scene["map"] if a.task == "map" else a.seq)
         elif a.task == "t1":
@@ -794,6 +795,7 @@ class Job:
                         (nat / f).unlink()
                 shutil.rmtree(nat / "views_map", ignore_errors=True)
                 shutil.rmtree(nat / "map.pkl.store", ignore_errors=True)
+                shutil.rmtree(nat / "state", ignore_errors=True)   # stored map of a concat runner's --protocol session
         elif a.task == "query":
             m = self.map_key                   # the map sequence, or the key of a partial / extended map
             if a.reeval:
