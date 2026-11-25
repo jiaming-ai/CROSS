@@ -13,11 +13,21 @@ MASt3R-SLAM cannot save or load a map.  Two protocols give the query access to t
     exactly (an in-memory copy: no file holds MASt3R-SLAM's several-GB map), while a replay per trial costs the whole
     map session again for every trial (corridor1-1: about 14 min per replay on an H200).  The map that every trial of
     a process starts from is therefore the same map, and with the synchronous back end (below) it is also the map of
-    the map-only run (T1): with --map-dir the runner compares the two and stores the result (map_vs_t1).
+    the map-only run (T1): with --map-dir the runner compares the two and stores the result (map_vs_t1).  It was
+    byte-identical in every session checked, all run on the GPU model of the map run (an L20); run the map task and
+    the queries on one GPU model, since other kernels may round differently.
 --protocol stream (the single stream of the 2026-10 results, now with the changes below; the default until the Table 2
     re-run): the map session and the trial in one image stream, one process per trial; the query continues the map's
     track across the jump between the two traversals and has to recognise the place by itself (relocalization or loop
     closure).
+T3 trials: benchmark/run.py passes --max-trials from its --concat-max-trials, and the benchmark keeps its default 5 for
+    MASt3R-SLAM in the session protocol too, although a trial no longer costs a map replay: the 5 evenly spaced trials
+    per query are the trials of the published MASt3R-SLAM, AMB3R-SLAM and LingBot-Map rows (office1-6: starts 0, 100,
+    150, 200, 300) and the trials that make_tables.count_failed_queries (CONCAT_MAX_TRIALS) counts as failed when a
+    query's run fails.  More trials in this system's runs alone would pool its T3 cells over other trials than those
+    rows, and a failed query would weigh less than a finished one.  The number does not change any trial's result: the
+    map's state is restored before every trial, and a trial's outputs are byte-identical whichever trials the process
+    ran before it.
 
 Both protocols run upstream MASt3R-SLAM (rmurai0610/MASt3R-SLAM e6f4e3d) with scripts/baselines/mast3r_slam.patch,
 which changes the following, each for the reason given:
@@ -62,7 +72,10 @@ which changes the following, each for the reason given:
   Plus output only: --map-frames / --trials (the session protocol), --no-recon (no point cloud or keyframe images),
   per-frame / edge / status files in the run folder, and the headless import of the viewer.
   Upstream behaviour kept as it is (changing it would change the algorithm): the 512-keyframe buffer (a longer map fails
-  with an IndexError); the back end's Gauss-Newton step comes from an undamped sparse Cholesky, and a failed
+  with an IndexError, and so does a T2 session, whose query keyframes join the map's in the same buffer: the SimChange
+  v3 restaurant map has 296 keyframes, and its sun_45_0 session relocalized at its first frame, tracked and failed
+  when it added its 217th keyframe; a T3 trial, 100 frames, added at most 23 to the house map's 175, and the map is
+  restored before the next trial); the back end's Gauss-Newton step comes from an undamped sparse Cholesky, and a failed
   factorisation gives a zero step that ends the solve as converged, silently (gn_kernels.cu).  Measured on the
   SimChange v3 hssd_house map: from keyframe 172 of 175 on, every solve leaves all poses exactly unchanged (why it
   fails there is not established), so in the rearr3_100 T2 session and in 18 of its 19 trials the relocalization and
@@ -234,7 +247,8 @@ def main():
                     help="seconds per run (stream: per trial; session: the map + first trial, then each further trial)")
     ap.add_argument("--map-only", action="store_true", help="run on the map sequence alone (single-session accuracy)")
     ap.add_argument("--max-trials", type=int, default=0,
-                    help="evaluate at most this many evenly spaced trials (0: all)")
+                    help="evaluate at most this many evenly spaced trials (0: all; benchmark/run.py passes its "
+                         "--concat-max-trials, 5 in the tables: see the docstring)")
     ap.add_argument("--protocol", choices=["stream", "session"], default="stream",
                     help="session: every query / trial a new session in the map, run once per process; stream: the map "
                          "session and the trial in one image stream, one process per trial")
