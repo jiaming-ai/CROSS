@@ -23,10 +23,15 @@ It gives every frame a pose: the final poses after its pose graph (frames betwee
 interpolated).  Query frames count as localized only from the first query frame that an accepted loop closure links to
 a map frame (reloc_metrics.first_map_link): amb3r_slam_driver.py logs every accepted loop (probe frame, matched frame,
 the probe's submap); a loop from a query probe to a map frame links the probe's submap, whose frames are estimated
-together, from its first query frame on (as for VGGT-SLAM 2.0).  Before that the query poses only continue the map's
-trajectory across the jump (stream) or lie in the query's own frame (session).  Both protocols report poses in the
-single stream's layout (map frames, then query frame i at n_map + i), so links and scoring are read the same way.  A
-run that crashes, times out or returns a non-finite pose is a failed run (rc != 0), never a run with missing poses.
+together, from its first query frame on (as for VGGT-SLAM 2.0), so the frames of that submap before the probe count
+too (home1-5 T2: a probe at query frame 180 links from frame 128); AMB3R-SLAM reports every pose only at the end of a
+run, after its pose graph, so these are poses it reports in the map.  Before the link the query poses only continue the
+map's trajectory across the jump (stream) or lie in the query's own frame (session).  Both protocols report poses in
+the single stream's layout (map frames, then query frame i at n_map + i), so links and scoring are read the same way.
+A run that crashes, times out or returns a non-finite pose is a failed run (rc != 0), never a run with missing poses:
+none of its poses is scored (a failed trial's rows are failed rows, not tracked with infinite errors; a failed map-only
+run writes no map poses), its driver output is kept for diagnosis, and benchmark/run.py records the query as failed
+(times[].rc != 0), also when it re-scores stored results (--reeval).
 Monocular: the map part is aligned to ground truth with Sim(3) and the same transform evaluates the query part; stereo /
 RGB-D (metric scale from the sensor's depth): SE(3).  All poses are expressed in the ground-truth frame before
 evaluation so that the map-relative errors are in metres (see sim3_to_gt).
@@ -160,10 +165,13 @@ def run_driver(manifest: dict, man: Path, out: Path, log: Path, timeout: float):
 
 def read_run(npz: Path, rc: int, keep: Path):
     """The driver's output of one run: (rc, info, poses {stream index: 4x4}, loops (k, 8)).  Every frame has a pose; a
-    non-finite pose or a non-rotation (the pose graph or the model diverged) makes the run a failure (rc 3) instead of a
-    run with missing poses.  The output is kept as `keep`, so the run can be re-scored."""
+    non-finite pose or a non-rotation (the pose graph or the model diverged) makes the run a failure (rc 3).  A failed
+    run (rc != 0) returns no poses and no loops, so that no part of it can be scored as a run with missing poses; its
+    info says why (nonfinite_frames).  The output is kept as `keep` (also of a run with a non-finite pose, for
+    diagnosis), so the run can be re-scored."""
+    none = np.zeros((0, 8), dtype=np.int64)
     if rc != 0 or not npz.is_file():
-        return (rc if rc != 0 else 1), None, {}, np.zeros((0, 8), dtype=np.int64)
+        return (rc if rc != 0 else 1), None, {}, none
     z = np.load(npz)
     info = json.loads(str(z["info"]))
     P = z["poses"]
@@ -176,7 +184,7 @@ def read_run(npz: Path, rc: int, keep: Path):
         info["nonfinite_frames"] = [int(bad[0]), int(bad[-1]), int(len(bad))]
         print(f"run {keep.name}: {len(bad)} non-finite or improper poses (frames {bad[0]}..{bad[-1]}): failed run",
               flush=True)
-        return NONFINITE_RC, info, {i: P[i] for i in range(len(P)) if ok[i]}, loops
+        return NONFINITE_RC, info, {}, none
     return 0, info, {i: P[i] for i in range(len(P))}, loops
 
 
@@ -283,6 +291,8 @@ def main():
                                                 out / "amb3r_map.npz", save_state=state)
         if rc == 0 and state is not None and not (state / "state.json").is_file():
             rc = 1                                     # a map without its stored state cannot serve the session queries
+        if rc != 0:                                    # a failed run: no map poses (T1 scores no part of it)
+            poses = {}
         with open(out / "map_poses.txt", "w") as f:
             for i in sorted(poses):
                 if i < n_map:
@@ -339,19 +349,25 @@ def main():
                                              ("attach", "map_loops", "query_submaps", "retrieval_rebuild_s")}
         if info is not None and info.get("nonfinite_frames"):
             per_trial_time[-1]["nonfinite_frames"] = info["nonfinite_frames"]
-        poses, scale = align_to_gt(poses, gt_map, n_map, sim3)
-        # query frames count as localized only from the first query submap linked to a map frame by an accepted loop
-        # closure; before that their poses only continue the map's trajectory across the jump between the traversals
-        # (stream) or lie in the query's own frame (session)
-        link = map_link(loops, n_map)
-        per_trial_time[-1]["map_link"] = None if link is None else int(link) - n_map + a
-        per_trial_time[-1]["map_loops"] = int(sum(1 for r in loops if r[0] >= n_map and r[1] < n_map))
-        map_poses = {i: (2, T) for i, T in poses.items() if i < n_map}
-        query_poses = {i - n_map + a: (2 if link is not None and i >= link else 1, T) for i, T in poses.items() if i >= n_map}
-        rws, summ = evaluate(map_poses, query_poses, gt_map, gt_query, sim3=sim3, frame_range=(a, b))
+        per_trial_time[-1].update(map_link=None, map_loops=0)
+        rws = None
+        if rc == 0:              # a failed run (crash, timeout, non-finite pose): none of its poses is scored
+            poses, scale = align_to_gt(poses, gt_map, n_map, sim3)
+            # query frames count as localized only from the first query submap linked to a map frame by an accepted
+            # loop closure; before that their poses only continue the map's trajectory across the jump between the
+            # traversals (stream) or lie in the query's own frame (session)
+            link = map_link(loops, n_map)
+            per_trial_time[-1]["map_link"] = None if link is None else int(link) - n_map + a
+            per_trial_time[-1]["map_loops"] = int(sum(1 for r in loops if r[0] >= n_map and r[1] < n_map))
+            map_poses = {i: (2, T) for i, T in poses.items() if i < n_map}
+            query_poses = {i - n_map + a: (2 if link is not None and i >= link else 1, T) for i, T in poses.items()
+                           if i >= n_map}
+            rws, summ = evaluate(map_poses, query_poses, gt_map, gt_query, sim3=sim3, frame_range=(a, b))
         if rws is None:
             rws = [{"frame": i, "trial": ti, "tracked": False, "c0_rel_t_err": np.inf, "c0_rel_r_err": np.inf,
                     "t_err": np.inf, "r_err": np.inf} for i in range(a, b)]
+            if rc != 0:
+                print(f"trial {ti} [{a},{b}): rc={rc} {dt:.0f}s: failed run, no pose scored", flush=True)
         else:
             per_trial_time[-1].update({"map_ate_rmse": summ["map_ate_rmse"], "scale": scale,
                                        "n_map_tracked": summ["n_map_tracked"]})

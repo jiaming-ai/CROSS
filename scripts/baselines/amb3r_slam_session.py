@@ -55,6 +55,9 @@ these boundary changes:
      keyframes 0.1-0.2 m.  The single stream never used it (two or more submaps in every trial).  A query without any
      submap (shorter than the first warm-up submap) keeps the online poses; no loop can link it.
 
+Settings: upstream's defaults for retrieval (DBoW2, rebuilt in 3) and for the pose graph (backend.loop.pgo_mode
+'offline', solved once at the end as in 5); another retrieval method or the 'online' pose graph (optimised at every
+accepted loop with only node 0 fixed, moving the front end) raises NotImplementedError rather than run unsupported.
 The output follows the single stream's layout (map frames 0..n_map-1, query frame i at n_map + i; loops translated),
 so the runner's link rule and scoring are unchanged: a query frame counts from the first query submap that an accepted
 loop links to a map frame.  Python 3.9 (the upstream environment).
@@ -183,6 +186,10 @@ def session_backend(base):
             """Start the query (stream indices q0..) in the stored map ms: upstream begin() for the whole index range
             (per-frame arrays, a new retrieval index, new long-context state), then the boundary state."""
             cfg = self.cfg
+            if str(cfg.backend.loop.pgo_mode) != "offline":
+                raise NotImplementedError("the session protocol solves the query's pose graph once, at its end, with the map "
+                                          "held fixed (upstream's default, backend.loop.pgo_mode 'offline'); 'online' would "
+                                          "optimise at every accepted loop with only node 0 fixed and move the front end")
             q0 = query_start(cfg, ms.n_probes)
             if imgs.shape[0] <= q0:
                 raise ValueError(f"no query frames after stream index {q0}")
