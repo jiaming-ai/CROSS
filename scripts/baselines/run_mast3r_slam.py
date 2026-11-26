@@ -31,10 +31,17 @@ T3 trials: benchmark/run.py passes --max-trials from its --concat-max-trials, an
 
 Both protocols run upstream MASt3R-SLAM (rmurai0610/MASt3R-SLAM e6f4e3d) with scripts/baselines/mast3r_slam.patch,
 which changes the following, each for the reason given:
-  1. Configuration: config/cross_eval.yaml, i.e. upstream's evaluation configuration eval_calib.yaml (calibrated,
-     single_thread: the back end finishes each new keyframe and each relocalization before the next frame) with every
-     frame kept (subsample 1, where eval_calib.yaml takes every 2nd: every system in the benchmark sees all frames of
-     the 10 Hz sequences).  Until 2026-11 the runner used base.yaml, whose back end runs asynchronously and, with
+  1. Configuration: upstream's evaluation configuration eval_calib.yaml (calibrated, single_thread: the back end
+     finishes each new keyframe and each relocalization before the next frame; every second frame).  The patch's
+     config/cross_eval.yaml is eval_calib.yaml reading every frame it is given (subsample 1), and this runner gives it
+     every --frame-step-th frame of each sequence (default 2, eval_calib.yaml's subsample), counted from the
+     sequence's first frame, so that the map, every query session and every trial (whose starts are multiples of the
+     trial stride) start at their own first frame; the poses are mapped back to the sequences' frame numbers
+     (frame_of), and the scoring holds a pose for up to 10 frames, as for every system.  Upstream's own subsample
+     would take every second frame of the concatenated map + query stream, which shifts the query by one frame when
+     the map has an odd number of frames.  (From 2026-11-25 to 26 the runner gave it every frame, --frame-step 1;
+     the 512-keyframe buffer then overflowed in the SimChange restaurant T2 sessions.)  Until 2026-11 the runner used
+     base.yaml, whose back end runs asynchronously and, with
      images read from disk, unpaced: it lagged by up to about 200 map keyframes in the SimChange restaurant scenes,
      relocalization could not retrieve the keyframes it had not processed (and a relocalization during the lag gave
      the retrieval database ids that no longer matched the keyframe indices), and every replay of the same map
@@ -135,6 +142,20 @@ DATASET_WORDS = {"tum", "euroc", "eth3d", "7-scenes", "realsense", "webcam"}
 
 def images(seq: Path):
     return sorted((seq / ("left" if (seq / "left").is_dir() else "rgb")).glob("*.png"))
+
+
+def stream_trials(trials, n_map_s: int, step: int):
+    """The trials [a, b) of query frames as ranges of the session stream (map frames 0, step, 2 step, ... then query
+    frames 0, step, ...): the query frames j in [a, b) with j % step == 0 are stream indices n_map_s + j / step."""
+    return [[n_map_s + (a + step - 1) // step, n_map_s + (b + step - 1) // step] for a, b in trials]
+
+
+def frame_of(idx: int, n_map_s: int, step: int, q0: int = 0):
+    """(is a map frame, frame number) of stream index idx: map frame idx * step, or query frame q0 + (idx - n_map_s) *
+    step (q0: the first query frame of the stream, 0 in the session protocol, the trial's start in the stream one)."""
+    if idx < n_map_s:
+        return True, idx * step
+    return False, q0 + (idx - n_map_s) * step
 
 
 def make_stream(folder: Path, frames):
@@ -254,6 +275,9 @@ def main():
                          "session and the trial in one image stream, one process per trial")
     ap.add_argument("--map-dir", default=None,
                     help="session: folder of the map-only run, to check that the map is the same")
+    ap.add_argument("--frame-step", type=int, default=2,
+                    help="MASt3R-SLAM sees every frame-step-th frame of each sequence (default 2: upstream's evaluation "
+                         "configuration eval_calib.yaml takes every second frame); poses are mapped back to frame numbers")
     ap.add_argument("--cpu-threads", type=int, default=8,
                     help="threads of MASt3R-SLAM's CPU thread pools (OpenMP / MKL / OpenBLAS); it computes on the GPU")
     args = ap.parse_args()
@@ -264,6 +288,10 @@ def main():
                                                "python": str(PY)}, indent=1))
     lm, lq = images(m), images(q)
     n_map = len(lm)
+    step = args.frame_step
+    assert step >= 1, step
+    lm_s = lm[::step]                           # the map frames MASt3R-SLAM sees (frame i * step at stream index i)
+    n_map_s = len(lm_s)
     calib = json.loads((m / "calib.json").read_text())
     K = np.asarray(calib["K"])
     (out / "calib.yaml").write_text(
@@ -273,7 +301,7 @@ def main():
 
     if args.map_only:
         stream = out / "stream"
-        make_stream(stream, lm)
+        make_stream(stream, lm_s)
         rc, dt = run_main(stream, logs / "map", out / "mast3r_map.log", args,
                           outputs=[logs / "map" / "stream_status.json"])
         poses, bad = read_frames(logs / "map" / "stream_all.txt")
@@ -286,12 +314,12 @@ def main():
         with open(out / "map_poses.txt", "w") as f:
             for i in sorted(poses):
                 st, T = poses[i]
-                f.write(f"{i} {st} " + " ".join(f"{v:.9f}" for v in T.reshape(-1)) + "\n")
+                f.write(f"{frame_of(i, n_map_s, step)[1]} {st} " + " ".join(f"{v:.9f}" for v in T.reshape(-1)) + "\n")
         if (logs / "map" / "stream_all.txt").is_file():
             shutil.copy(logs / "map" / "stream_all.txt", out / "mast3r_map_all.txt")
         (out / "map_time.json").write_text(json.dumps({"rc": rc, "seconds": dt, "n_frames": n_map,
                                                        "keyframes": status.get("keyframes"), "nonfinite_rows": bad,
-                                                       "config": args.config}))
+                                                       "config": args.config, "frame_step": step}))
         shutil.rmtree(stream, ignore_errors=True)
         sys.exit(0 if rc == 0 else 1)     # a crashed / timed-out / non-finite mapping run is a failed T1 session
 
@@ -302,14 +330,14 @@ def main():
 
     # run the system: per trial (rc, seconds, per-frame file, edge file, status file, query frame of stream index n_map)
     runs = []
-    extra_summary = {"protocol": args.protocol, "config": args.config}
+    extra_summary = {"protocol": args.protocol, "config": args.config, "frame_step": step}
     if args.protocol == "session":
         stream = out / "stream"
-        make_stream(stream, lm + lq)            # the map frames, then every query frame (stream index n_map + j)
-        (out / "trials.json").write_text(json.dumps([[n_map + a, n_map + b] for a, b in trials]))
+        make_stream(stream, lm_s + lq[::step])  # the map frames, then the query frames (frame j: stream n_map_s + j / step)
+        (out / "trials.json").write_text(json.dumps(stream_trials(trials, n_map_s, step)))
         save = logs / "session"
         rc, dt = run_main(stream, save, out / "mast3r_session.log", args,
-                          ["--map-frames", str(n_map), "--trials", str(out / "trials.json")],
+                          ["--map-frames", str(n_map_s), "--trials", str(out / "trials.json")],
                           progress="stream_t*_status.json",
                           outputs=[save / f"stream_t{ti}_status.json" for ti in range(len(trials))])
         map_status_f = save / "stream_map_status.json"
@@ -330,7 +358,7 @@ def main():
     else:
         for ti, (a, b) in enumerate(trials):
             stream = out / f"stream_t{ti}"
-            make_stream(stream, lm + lq[a:b])    # the map traversal followed by the trial (stream index n_map + j - a)
+            make_stream(stream, lm_s + lq[a:b][::step])  # the map traversal followed by the trial (frame a + k step: n_map_s + k)
             save = logs / f"t{ti}"
             rc, dt = run_main(stream, save, out / f"mast3r_t{ti}.log", args,
                               outputs=[save / f"stream_t{ti}_status.json"])
@@ -349,18 +377,19 @@ def main():
         if rc == 0 and (bad or run["status"].get("nonfinite")):
             rc = RC_NONFINITE        # a non-finite pose: a failed run, not frames without a pose
         # query frames count only from the first query keyframe linked to a map keyframe (see the docstring)
-        link = first_map_link(read_links(run["edges"], adjacent_is_link=args.protocol == "session"), n_map)
+        link = first_map_link(read_links(run["edges"], adjacent_is_link=args.protocol == "session"), n_map_s)
         q0 = run["q0"]
         per_trial.append({"trial": ti, "rc": rc, "seconds": run["seconds"], "start": a, "end": b,
-                          "map_link": None if link is None else int(link) - n_map + q0,
+                          "map_link": None if link is None else int(frame_of(int(link), n_map_s, step, q0)[1]),
                           "edge_log": run["edges"].is_file(), "nonfinite_rows": bad,
                           **{k: run["status"].get(k) for k in ("keyframes", "map_keyframes", "frame_states")}})
         map_poses, query_poses = {}, {}
         for idx, (st, T) in frames.items():
-            if idx < n_map:
-                map_poses[idx] = (st, T)
+            is_map, fr = frame_of(idx, n_map_s, step, q0)
+            if is_map:
+                map_poses[fr] = (st, T)
             else:
-                query_poses[idx - n_map + q0] = (1 if link is None or idx < link else st, T)
+                query_poses[fr] = (1 if link is None or idx < link else st, T)
         rws = None
         if rc == 0:
             rws, _ = evaluate(map_poses, query_poses, gt_map, gt_query, sim3=args.sim3, frame_range=(a, b))

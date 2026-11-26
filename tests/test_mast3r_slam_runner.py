@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from reloc_metrics import first_map_link  # noqa: E402
 from run_mast3r_slam import compare_map, read_frames, read_links  # noqa: E402
+import run_mast3r_slam as rm  # noqa: E402
 
 
 def _row(i, state, x=0.0, q=(0.0, 0.0, 0.0, 1.0)):
@@ -56,3 +57,17 @@ def test_map_comparison(tmp_path):
     r = compare_map(a, b)
     assert not r["identical"] and r["same_frames_and_states"] and np.isclose(r["max_position_diff"], 0.25)
     assert compare_map(a, tmp_path / "none.txt") == {"compared": False}
+
+
+def test_frame_step_maps_stream_indices_to_frames():
+    # every second frame of each sequence: map frames 0, 2, ..., query frames 0, 2, ... from the sequence start
+    n_map = 7                                   # an odd map: the query still starts at its own frame 0
+    n_map_s = len(range(0, n_map, 2))           # 4 map frames in the stream (0, 2, 4, 6)
+    assert [rm.frame_of(i, n_map_s, 2) for i in range(n_map_s)] == [(True, 0), (True, 2), (True, 4), (True, 6)]
+    assert rm.frame_of(n_map_s, n_map_s, 2) == (False, 0)
+    assert rm.frame_of(n_map_s + 3, n_map_s, 2) == (False, 6)
+    assert rm.frame_of(n_map_s + 3, n_map_s, 2, q0=100) == (False, 106)        # stream protocol: q0 = trial start
+    # trials [a, b) of query frames -> stream ranges of the frames j with j % 2 == 0
+    assert rm.stream_trials([(0, 100), (50, 150)], n_map_s, 2) == [[4, 54], [29, 79]]
+    assert rm.stream_trials([(0, 100)], n_map_s, 1) == [[4, 104]]
+    assert rm.stream_trials([(3, 10)], 0, 2) == [[2, 5]]                        # frames 4, 6, 8
