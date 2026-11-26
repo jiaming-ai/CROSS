@@ -605,6 +605,17 @@ class Job:
         return sh(self.concat_cmd(map_seq, map_seq, out, ["--map-only", "--timeout", self.a.concat_timeout]), out / "bench.log",
                   self.a.concat_timeout + 600)
 
+    @staticmethod
+    def concat_failed_runs(summ) -> dict:
+        """A query result of a system without map persistence that holds a failed run (crash, out of memory, timeout or a
+        non-finite pose: times[].rc != 0) is not a localization result (re-run later): the fields of its failed result,
+        else {}."""
+        crashed = [t for t in summ.get("times", []) if t.get("rc", 0) != 0]
+        if not crashed:
+            return {}
+        return {"status": "failed", "error": f"{len(crashed)} of {len(summ.get('times', []))} runs crashed or timed out",
+                "rc": crashed[0].get("rc")}
+
     def concat_query(self, map_dir: Path, q: str, t2: Path, t3: Path):
         """Map + query (T2) or map + trial (T3) in one stream; T3 is capped at --concat-max-trials evenly spaced trials
         per query, because every trial re-runs the whole map session."""
@@ -617,12 +628,18 @@ class Job:
             if a.reeval:              # re-score from the stored per-frame rows (no system run)
                 if (d / "reloc_rows.json").is_file() and (d / "reloc_summary.json").is_file() and (d / "result.json").is_file():
                     old = json.loads((d / "result.json").read_text())
-                    rows = json.loads((d / "reloc_rows.json").read_text())
                     summ = json.loads((d / "reloc_summary.json").read_text())
-                    res = self.t2_from_rows(rows, q, "t_err", [r.get("c0_rel_t_err", np.inf) for r in rows], summ, d) \
-                        if track == "t2" else self.t3_from_summary(summ, q)
                     keep = {k: old[k] for k in ("wall_s", "host", "gpu", "commit", "time", "rc") if k in old}
-                    res.update({"status": "ok", "concat": True, **keep, "rescored": time.strftime("%Y-%m-%d %H:%M:%S")})
+                    failed = self.concat_failed_runs(summ)
+                    if failed:        # stays failed, as the run's own scoring decided
+                        res = {**self.base, "track": track, "map": self.scene["map"], "query": q, **keep, **failed,
+                               "concat": True}
+                    else:
+                        rows = json.loads((d / "reloc_rows.json").read_text())
+                        res = self.t2_from_rows(rows, q, "t_err", [r.get("c0_rel_t_err", np.inf) for r in rows], summ, d) \
+                            if track == "t2" else self.t3_from_summary(summ, q)
+                        res.update({"status": "ok", "concat": True, **keep})
+                    res["rescored"] = time.strftime("%Y-%m-%d %H:%M:%S")
                     write_result(d / "result.json", res)
                 continue
             if a.only and track not in a.only:
@@ -630,8 +647,12 @@ class Job:
             if (d / "result.json").is_file() and not a.force and track not in a.redo:
                 continue
             d.mkdir(parents=True, exist_ok=True)
-            if a.system in ("vggt_slam", "mast3r_slam"):  # --protocol session: the map run's saved state (VGGT-SLAM 2.0),
-                extra = list(extra) + ["--map-dir", map_dir]   # the map run to compare the session's map with (MASt3R-SLAM)
+            for f in ("reloc_summary.json", "reloc_rows.json", "errors.npz"):   # an earlier run's (--force / --redo): never
+                (d / f).unlink(missing_ok=True)                                 # scored as this run's
+            # --protocol session: the map run's saved state (VGGT-SLAM 2.0, AMB3R-SLAM), or the map run that the session's
+            # map is compared with (MASt3R-SLAM)
+            if a.system in ("vggt_slam", "amb3r_slam", "mast3r_slam"):
+                extra = list(extra) + ["--map-dir", map_dir]
             rc, dt = sh(self.concat_cmd(self.scene["map"], q, d, [str(e) for e in extra] + ["--timeout", a.concat_timeout]),
                         d / "bench.log", a.concat_timeout * (a.concat_max_trials + 1))
             if not (d / "reloc_summary.json").is_file():
@@ -640,11 +661,10 @@ class Job:
                 continue
             rows = json.loads((d / "reloc_rows.json").read_text())
             summ = json.loads((d / "reloc_summary.json").read_text())
-            crashed = [t for t in summ.get("times", []) if t.get("rc", 0) != 0]
-            if crashed:               # out of memory / timeout of the system: not a localization result, re-run later
-                write_result(d / "result.json", {**self.base, "track": track, "map": self.scene["map"], "query": q, "status": "failed",
-                                                 "error": f"{len(crashed)} of {len(summ.get('times', []))} runs crashed or timed out",
-                                                 "rc": crashed[0].get("rc"), "wall_s": dt, "concat": True, **env_info()})
+            failed = self.concat_failed_runs(summ)
+            if failed:
+                write_result(d / "result.json", {**self.base, "track": track, "map": self.scene["map"], "query": q, **failed,
+                                                 "wall_s": dt, "concat": True, **env_info()})
                 continue
             res = self.t2_from_rows(rows, q, "t_err", [r.get("c0_rel_t_err", np.inf) for r in rows], summ, d) if track == "t2" \
                 else self.t3_from_summary(summ, q)
@@ -768,6 +788,7 @@ class Job:
                         (md / f).unlink()
                 shutil.rmtree(md / "views_map", ignore_errors=True)
                 shutil.rmtree(md / "map.pkl.store", ignore_errors=True)       # CROSS map data (format v2)
+                shutil.rmtree(md / "state", ignore_errors=True)    # stored map of a concat runner's --protocol session
         elif a.task in ("map", "t1") and a.reeval:
             self.reeval_t1(self.scene["map"] if a.task == "map" else a.seq)
         elif a.task == "t1":
@@ -794,6 +815,7 @@ class Job:
                         (nat / f).unlink()
                 shutil.rmtree(nat / "views_map", ignore_errors=True)
                 shutil.rmtree(nat / "map.pkl.store", ignore_errors=True)
+                shutil.rmtree(nat / "state", ignore_errors=True)   # stored map of a concat runner's --protocol session
         elif a.task == "query":
             m = self.map_key                   # the map sequence, or the key of a partial / extended map
             if a.reeval:
