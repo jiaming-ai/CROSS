@@ -112,6 +112,6 @@ them like `benchmark/run.py` does.
 
 ## Adding a system
 
-Write a runner that produces the same `result.json` fields (see `run.py`: the CROSS, baseline and
-concatenated-stream runners), and add an entry to `configs/systems.yaml` with its setups, whether it uses odometry, and how it
+Write a runner that produces the same `result.json` fields (see `run.py`: the CROSS, baseline and concat runners, the
+last for systems without map persistence), and add an entry to `configs/systems.yaml` with its setups, whether it uses odometry, and how it
 reuses a map.

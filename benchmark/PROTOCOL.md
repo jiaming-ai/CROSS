@@ -214,8 +214,9 @@ is penalized.
   merges with the map (it starts in a coordinate frame placed outside the map, `System.session_localized`), ORB-SLAM3 while
   it tracks in a new, unmerged map of its atlas (state 6), RTAB-Map before its first loop or proximity detection to the
   map, MASt3R-SLAM, VGGT-SLAM 2.0 and AMB3R-SLAM before a relocalization or loop closure links a query frame to a map frame (their
-  poses before that only continue the map's trajectory across the jump between the two traversals of the stream). Until
-  2026-10-07, CROSS's start-frame poses and the stream systems' continued poses were scored as poses.
+  poses before that lie in the query session's own frame; in the single stream of the 2026-10 results they continued
+  the map's trajectory across the jump between the two traversals). Until 2026-10-07, CROSS's start-frame poses and the
+  stream systems' continued poses were scored as poses.
   LingBot-Map has no relocalization or loop-closure step that could link a query frame to the map: all its query
   poses count, so its T2 / T3 are upper bounds.
 - **MS-ATE** (m): the RMSE over the frames that have an estimate, reported with their fraction.
@@ -260,11 +261,18 @@ keyframes. Monocular systems are aligned with Sim(3) on the map session, so thei
   persistence: the 5 evenly spaced trials they would have run), and in T2 every evaluated frame counts as not localized, so a
   system that crashes cannot score higher than one that runs and fails. T1 means leave failed sequences out and give their
   count with the same notation.
-- Systems without map persistence (MASt3R-SLAM, VGGT-SLAM 2.0, LingBot-Map, AMB3R-SLAM, DROID-SLAM) run the map session followed by the trial in one
-  stream. Only the trial frames are scored. Every trial re-runs the whole map session, so these systems are scored on at most
-  5 evenly spaced trials per query session. A run that crashes (out of memory) or times out is reported as failed and re-run;
-  it is not scored as a relocalization failure. This is marked in the tables because the system keeps the map session's live
-  state, which a persistence-based system does not have.
+- Systems without map persistence start every query session (T2) and every trial (T3) from the state their map session
+  ends with. MASt3R-SLAM, VGGT-SLAM 2.0 and AMB3R-SLAM start it as a new session without a pose, like a system that loads
+  a map: VGGT-SLAM 2.0 restores the solver state saved after the map run, AMB3R-SLAM its stored map, and MASt3R-SLAM,
+  which cannot write its map to a file, runs the map session once per query process and restores its in-memory state
+  before every trial, in relocalization mode as after a tracking loss. The query has a track of its own and joins the
+  map only through the system's own loop closure or relocalization. LingBot-Map has no relocalization step: it
+  continues the map session's stream from its saved streaming state, so all its query poses count (upper bounds). Only
+  the query frames are scored. These systems are scored on at most 5 evenly spaced trials per query session (the trials
+  of the 2026-10 results, when every trial re-ran the whole map session). A run that crashes (out of memory) or times out
+  is reported as failed and re-run; it is not scored as a relocalization failure. Until 2026-11-27 the tables held
+  MASt3R-SLAM, VGGT-SLAM 2.0 and AMB3R-SLAM runs of the map session followed by the trial in one stream (their runners'
+  `--protocol stream`), which glues the query to the end of the map session and keeps its live state.
 
 ## 5. Systems
 
@@ -286,10 +294,10 @@ keyframes. Monocular systems are aligned with Sim(3) on the map session, so thei
 | RTAB-Map (visual odometry) | RGB-D, stereo | none: RTAB-Map's own visual odometry (frame-to-map, reset to the latest pose after a lost frame) | database, localization mode | as above, `rtabmap_reloc --vo` |
 | ORB-SLAM3 (visual-inertial) | mono, stereo, RGB-D | IMU (§3) | atlas save / load, multi-map merge | as ORB-SLAM3, `--sensor imu_mono / imu_stereo / imu_rgbd` (its IMU_* modes, default IMU initialization) |
 | RTAB-Map (visual-inertial odometry) | RGB-D, stereo | IMU (§3): its visual odometry with the IMU orientation (RTAB-Map's complementary filter), gravity constraints in its odometry and map graph | database, localization mode | as above, `rtabmap_reloc --vo --imu` |
-| MASt3R-SLAM | mono | none | concatenated stream | [rmurai0610/MASt3R-SLAM](https://github.com/rmurai0610/MASt3R-SLAM) |
-| VGGT-SLAM 2.0 | mono | none | concatenated stream | [MIT-SPARK/VGGT-SLAM](https://github.com/MIT-SPARK/VGGT-SLAM) |
+| MASt3R-SLAM | mono | none | map state kept in memory after the map session; every query session or trial a new session | [rmurai0610/MASt3R-SLAM](https://github.com/rmurai0610/MASt3R-SLAM) + `scripts/baselines/run_mast3r_slam.py`; its evaluation configuration (every second frame) |
+| VGGT-SLAM 2.0 | mono | none | solver state saved after the map session; every query session or trial a new session | [MIT-SPARK/VGGT-SLAM](https://github.com/MIT-SPARK/VGGT-SLAM) + `scripts/baselines/run_vggt_slam.py`; its default submap size (16) |
 | LingBot-Map | mono | none | concatenated stream; no relocalization step, so every query pose counts (T2 / T3 upper bounds) | [robbyant/lingbot-map](https://github.com/robbyant/lingbot-map) (streaming, its default settings) + `scripts/baselines/run_lingbot_map.py` |
-| AMB3R-SLAM | mono, stereo, RGB-D | none | concatenated stream | [HengyiWang/amb3r-slam](https://github.com/HengyiWang/amb3r-slam) + `scripts/baselines/run_amb3r_slam.py`; DA3 models, DBoW2 loop retrieval, the dataset's intrinsics; stereo / RGB-D: metric submaps from the stereo pair's SGBM depth / the depth sensor |
+| AMB3R-SLAM | mono, stereo, RGB-D | none | map stored after the map session; every query session or trial a new session | [HengyiWang/amb3r-slam](https://github.com/HengyiWang/amb3r-slam) + `scripts/baselines/run_amb3r_slam.py`; DA3 models, DBoW2 loop retrieval, the dataset's intrinsics; stereo / RGB-D: metric submaps from the stereo pair's SGBM depth / the depth sensor |
 | DROID-SLAM | mono, stereo, RGB-D | none | concatenated stream | [princeton-vl/DROID-SLAM](https://github.com/princeton-vl/DROID-SLAM) (planned) |
 
 Baselines run with their published default parameters for the sensor type. The same parameters are used on every dataset, apart
@@ -318,7 +326,10 @@ a value set for KITTI, where SGBM measures nothing closer than 2.96 m anyway (it
 - **Pairing.** Two configurations are compared only on the cells both have completed, on the same GPU model. Every result file records the
   commit, host, GPU and wall-clock time; the command line is in the run folder's `bench.log`.
 - **Frames.** Every frame at 10 Hz is given to every system in real-time order. There is no frame dropping and no lookahead. Systems
-  that gate their own observations (e.g. the CROSS stereo preset) still see every frame. ORB-SLAM3, whose mapping, loop
+  that gate their own observations (e.g. the CROSS stereo preset) still see every frame. One declared exception:
+  MASt3R-SLAM runs its own evaluation configuration (`eval_calib.yaml`: calibrated, a synchronous back end, every second
+  frame), so it sees every second frame of each session, counted from the session's first frame (its runner's
+  `--frame-step 2`); its poses are held for up to 1 s, as for every system. ORB-SLAM3, whose mapping, loop
   closing and map merging run in threads beside the tracking, is fed at the real rate (one frame every 100 ms, as in its
   own examples), so those threads get the time they would get on the robot.
 - **Timing.** FPS is measured end to end (loading excluded) on the recorded GPU. It is indicative only on shared servers.

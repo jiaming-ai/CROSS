@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
-"""Run VGGT-SLAM 2.0 (monocular, uncalibrated) on a map+query stream and evaluate the query traversal.
+"""Run VGGT-SLAM 2.0 (monocular, uncalibrated) on a map session and a query and evaluate the query traversal.
 
-VGGT-SLAM 2.0 has no map persistence, so the map traversal and the query traversal (or one trial of it) are
-concatenated into one image stream, exactly as for MASt3R-SLAM (run_mast3r_slam.py): the system first maps the
-scene, then has to attach the second traversal to it through its loop closures.  VGGT-SLAM 2.0 only processes
-keyframes (frames with enough optical-flow disparity) and logs their final poses after pose-graph optimization,
-so frames that are not keyframes have no pose (counted as unlocalized).  The map part is aligned to ground
-truth with Sim(3) (monocular) and the same transform evaluates the query part; all poses are expressed in the
-ground-truth frame before evaluation so the map-relative errors are in metres (see sim3_to_gt).
-VGGT-SLAM 2.0 runs through vggt_slam_headless.py (viser viewer stubbed out, upstream code unmodified).
+VGGT-SLAM 2.0 has no map persistence of its own; the system first maps the scene, then has to attach the query
+traversal (or one trial of it) to that map through its loop closures.  VGGT-SLAM 2.0 only processes keyframes (frames
+with enough optical-flow disparity) and logs their final poses after pose-graph optimization, so frames that are not
+keyframes have no pose (counted as unlocalized).  The map part is aligned to ground truth with Sim(3) (monocular) and
+the same transform evaluates the query part; all poses are expressed in the ground-truth frame before evaluation so
+the map-relative errors are in metres (see sim3_to_gt).  VGGT-SLAM 2.0 runs through vggt_slam_headless.py (viser
+viewer stubbed out, upstream code unmodified), with its default submap size (16 new frames per submap; the 2026-10
+results used 32).
 
---protocol session (the benchmark's protocol for VGGT-SLAM 2.0) replaces the single stream: the map-only run saves the
+--protocol session (default since 2026-11-27, the benchmark's protocol for VGGT-SLAM 2.0): the map-only run saves the
 solver's state next to the map (<out>/state, vggt_slam_session.py map: main.py unchanged), and every query or trial is a
-new session in that restored map (vggt_slam_session.py query; --map-dir names the map run's folder).  In the single
-stream (--protocol stream) the first query frames share a VGGT batch with the map's last keyframes and that batch's one
-loop usually goes to a map-to-map pair, so the query is glued to the end of the map session and rarely linked to it
-(outputs/2026-11-25_vggt_slam_discrepancy/REPORT.md).  Poses, links and scoring are read the same way for both.
+new session in that restored map (vggt_slam_session.py query; --map-dir names the map run's folder).
+--protocol stream (the protocol of the 2026-10 results): the map traversal and the query traversal (or one trial) are
+concatenated into one image stream.  The first query frames then share a VGGT batch with the map's last keyframes and
+that batch's one loop usually goes to a map-to-map pair, so the query is glued to the end of the map session and
+rarely linked to it (outputs/2026-11-25_vggt_slam_discrepancy/REPORT.md).  Poses, links and scoring are read the same
+way for both.
 
-    python scripts/baselines/run_vggt_slam.py --map <seq> --query <seq> --out <dir> [--map-only] [--protocol session]
+    python scripts/baselines/run_vggt_slam.py --map <seq> --query <seq> --out <dir> [--map-only] [--protocol stream]
         [--map-dir DIR] [--attach-init loop|identity] [--trial-len N] [--trial-stride S] [--max-trials K] [--r-d R]
         [--timeout SEC] [--submap-size 16] [--max-loops 1]
 
@@ -162,9 +164,11 @@ def main():
     ap.add_argument("--max-trials", type=int, default=0, help="evaluate at most this many evenly spaced trials (0: all)")
     ap.add_argument("--r-d", type=float, default=2.0)
     ap.add_argument("--timeout", type=float, default=3600.0, help="seconds per run before it is killed")
-    ap.add_argument("--submap-size", type=int, default=32, help="VGGT-SLAM 2.0 --submap_size (new keyframes per submap)")
-    ap.add_argument("--protocol", choices=["stream", "session"], default="stream",
-                    help="stream: map session and query in one image stream; session: saved map, the query a new session")
+    ap.add_argument("--submap-size", type=int, default=16,
+                    help="VGGT-SLAM 2.0 --submap_size (new frames per submap; 16 = its default)")
+    ap.add_argument("--protocol", choices=["stream", "session"], default="session",
+                    help="session (default): saved map, every query or trial a new session in it; stream: map session and "
+                         "query in one image stream")
     ap.add_argument("--map-dir", default=None, help="--protocol session: folder of the map-only run (its state/ is restored)")
     ap.add_argument("--attach-init", choices=["loop", "identity"], default="loop",
                     help="--protocol session: initialise the query from its first loop to the map (loop) or leave it at its "
@@ -253,8 +257,8 @@ def main():
     trials_summary = summarize_trials(all_rows, "c0_rel", r_d=args.r_d)
     summary = {"trials": trials_summary, "RS": trials_summary["RS"], "RS_1m_5deg": trials_summary["RS_1m_5deg"],
                "RS_0.5m_5deg": trials_summary["RS_0.5m_5deg"], "map_relative": summarize_errors(all_rows, "c0_rel"),
-               "n_frames": len(all_rows), "times": per_trial_time,
-               "n_query_keyframes": int(sum(1 for r in all_rows if r.get("tracked")))}
+               "n_frames": len(all_rows), "times": per_trial_time, "protocol": args.protocol,
+               "submap_size": args.submap_size, "n_query_keyframes": int(sum(1 for r in all_rows if r.get("tracked")))}
     (out / "reloc_summary.json").write_text(json.dumps(summary, indent=1))
     (out / "reloc_rows.json").write_text(json.dumps(all_rows, default=lambda x: None))
     print(json.dumps({k: v for k, v in summary.items() if k not in ("trials", "times")}, indent=1))

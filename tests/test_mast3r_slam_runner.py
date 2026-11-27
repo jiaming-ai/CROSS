@@ -10,9 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts" / "baselines"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import run_mast3r_slam as rm  # noqa: E402
 from reloc_metrics import first_map_link  # noqa: E402
 from run_mast3r_slam import compare_map, read_frames, read_links  # noqa: E402
-import run_mast3r_slam as rm  # noqa: E402
 
 
 def _row(i, state, x=0.0, q=(0.0, 0.0, 0.0, 1.0)):

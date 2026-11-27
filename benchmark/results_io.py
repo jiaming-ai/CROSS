@@ -62,10 +62,12 @@ def add_scale_sim3(r):
             r["scale_sim3"] = umeyama(np.asarray(e, float), np.asarray(g, float), with_scale=True)[0]
 
 
-def save_results(rows, path: Path = RESULTS, frames_dir: Path = FRAMES_DIR, lock: Path = FRAMES_LOCK):
+def save_results(rows, path: Path = RESULTS, frames_dir: Path = FRAMES_DIR, lock: Path = FRAMES_LOCK, drop=()):
     """Write results.json without the per-frame data and the per-frame data of every cell to its scene's file (cells
-    whose run has none keep the data already stored for them); update the lock's sha256 (its revision stays until the
-    next push)."""
+    whose row has none keep the data already stored for them, e.g. the slim rows of collect.py --merge, except the
+    cells in `drop` (cell_key): collect.py names the cells another run took over without per-frame data of its own, whose
+    stored data belongs to the run they no longer hold); update the lock's sha256 (its revision stays until the next
+    push)."""
     stored = {}                                   # shard -> {cell: frames}
     for r in rows:
         add_scale_sim3(r)
@@ -76,6 +78,8 @@ def save_results(rows, path: Path = RESULTS, frames_dir: Path = FRAMES_DIR, lock
         fr = {k: r[k] for k in FRAMES if r.get(k) is not None}
         if fr:
             stored[s][cell_key(r)] = fr
+        elif cell_key(r) in drop:
+            stored[s].pop(cell_key(r), None)
     keep = {s: {cell_key(r) for r in rows if shard(r) == s} for s in stored}
     for s, d in stored.items():
         d = {k: v for k, v in sorted(d.items()) if k in keep[s]}

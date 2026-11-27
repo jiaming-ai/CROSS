@@ -21,7 +21,7 @@ import subprocess
 from pathlib import Path
 
 from results_io import FRAMES as HEAVY  # per-frame data, only kept for the current cells (benchmark/results/frames/)
-from results_io import save_results
+from results_io import cell_key, save_results
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = "benchmark/results/results.json"
@@ -90,6 +90,7 @@ def main():
     if a.merge and out.is_file():
         for r in json.loads(out.read_text())["results"]:
             cells[key(r)] = r
+    merged_time = {k: r.get("time") for k, r in cells.items()}    # the runs whose per-frame data is stored
     n, found = 0, []
     preferred = set()
     for root in sorted(a.roots, key=lambda x: x in a.prefer):     # preferred roots last
@@ -109,8 +110,12 @@ def main():
                 if pref:
                     preferred.add(k)
     res = sorted(cells.values(), key=lambda r: [str(x) for x in key(r)])
+    # a cell that another run took over keeps none of the earlier run's per-frame data, also when the new run has none
+    # (a failed run): it would be drawn as the new run's
+    drop = {cell_key(r) for k, r in cells.items() if k in merged_time and r.get("time") != merged_time[k]
+            and not any(r.get(f) is not None for f in HEAVY)}
     out.parent.mkdir(parents=True, exist_ok=True)
-    save_results(res, out, frames_dir=out.parent / "frames")
+    save_results(res, out, frames_dir=out.parent / "frames", drop=drop)
     print(f"{n} files -> {len(res)} cells in {out}")
     if a.history:
         update_history(found + res, a.history)

@@ -616,9 +616,17 @@ class Job:
         return {"status": "failed", "error": f"{len(crashed)} of {len(summ.get('times', []))} runs crashed or timed out",
                 "rc": crashed[0].get("rc")}
 
+    @staticmethod
+    def concat_protocol(summ) -> dict:
+        """The protocol the runner reports it ran (session or stream), for the result: {} if it reports none."""
+        return {"protocol": summ["protocol"]} if summ.get("protocol") else {}
+
     def concat_query(self, map_dir: Path, q: str, t2: Path, t3: Path):
-        """Map + query (T2) or map + trial (T3) in one stream; T3 is capped at --concat-max-trials evenly spaced trials
-        per query, because every trial re-runs the whole map session."""
+        """The query (T2) or each trial (T3) after the map session: by default a new session from the state the map
+        session ends with (--protocol session of the MASt3R-SLAM, VGGT-SLAM 2.0 and AMB3R-SLAM runners), or in one stream
+        with it (their --protocol stream; LingBot-Map continues the map session's stream).  T3 is capped at
+        --concat-max-trials evenly spaced trials per query, the trials of the published rows (make_tables counts them for
+        a failed query)."""
         a = self.a
         out = {}
         for track, d, extra in (("t2", t2, ["--trial-len", "0"]),
@@ -633,12 +641,12 @@ class Job:
                     failed = self.concat_failed_runs(summ)
                     if failed:        # stays failed, as the run's own scoring decided
                         res = {**self.base, "track": track, "map": self.scene["map"], "query": q, **keep, **failed,
-                               "concat": True}
+                               "concat": True, **self.concat_protocol(summ)}
                     else:
                         rows = json.loads((d / "reloc_rows.json").read_text())
                         res = self.t2_from_rows(rows, q, "t_err", [r.get("c0_rel_t_err", np.inf) for r in rows], summ, d) \
                             if track == "t2" else self.t3_from_summary(summ, q)
-                        res.update({"status": "ok", "concat": True, **keep})
+                        res.update({"status": "ok", "concat": True, **self.concat_protocol(summ), **keep})
                     res["rescored"] = time.strftime("%Y-%m-%d %H:%M:%S")
                     write_result(d / "result.json", res)
                 continue
@@ -664,11 +672,11 @@ class Job:
             failed = self.concat_failed_runs(summ)
             if failed:
                 write_result(d / "result.json", {**self.base, "track": track, "map": self.scene["map"], "query": q, **failed,
-                                                 "wall_s": dt, "concat": True, **env_info()})
+                                                 "wall_s": dt, "concat": True, **self.concat_protocol(summ), **env_info()})
                 continue
             res = self.t2_from_rows(rows, q, "t_err", [r.get("c0_rel_t_err", np.inf) for r in rows], summ, d) if track == "t2" \
                 else self.t3_from_summary(summ, q)
-            res.update({"wall_s": dt, "status": "ok", "rc": rc, "concat": True, **env_info()})
+            res.update({"wall_s": dt, "status": "ok", "rc": rc, "concat": True, **self.concat_protocol(summ), **env_info()})
             write_result(d / "result.json", res)
             out[track] = res
         return out
@@ -855,7 +863,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--timeout", type=float, default=21600.0, help="seconds per harness run (a T3 run holds all trials)")
     ap.add_argument("--concat-timeout", type=float, default=5400.0,
-                    help="seconds per run of a system without map persistence (map + trial stream)")
+                    help="seconds per run of a system without map persistence (its map run; a query or trial run)")
     ap.add_argument("--concat-max-trials", type=int, default=5,
                     help="T3 trials per query for systems without map persistence (evenly spaced)")
     ap.add_argument("--force", action="store_true")
@@ -876,7 +884,7 @@ def main():
     ap.add_argument("--variant", default="", help="label of an experiment: results go to <system>@<variant>")
     ap.add_argument("--args", default="", help="extra arguments of the CROSS command (e.g. \"--max-refs 4\"); a --set or "
                                                "--config here replaces one given by systems.yaml; for a system without map "
-                                               "persistence, extra arguments of its runner (e.g. \"--protocol session\")")
+                                               "persistence, extra arguments of its runner (e.g. \"--protocol stream\")")
     a = ap.parse_args()
     Job(a).run()
 

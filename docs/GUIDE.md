@@ -286,9 +286,9 @@ CROSS then prints a warning and asks before it starts; `--accept-config-risk` an
 
 `benchmark/` holds a fixed evaluation protocol: mapping accuracy (T1), localization of a later session in a stored
 map (T2) and relocalization success (T3), on KITTI, OpenLORIS-Scene, ROVER and the simulated SimChange, for CROSS
-and for ORB-SLAM3, RTAB-Map, MASt3R-SLAM and VGGT-SLAM 2.0. See [benchmark/README.md](../benchmark/README.md) to run
-it and [benchmark/PROTOCOL.md](../benchmark/PROTOCOL.md) for the rules. The results page is
-`benchmark/site/index.html`.
+and for ORB-SLAM3, RTAB-Map, MASt3R-SLAM, VGGT-SLAM 2.0, LingBot-Map and AMB3R-SLAM. See
+[benchmark/README.md](../benchmark/README.md) to run it and [benchmark/PROTOCOL.md](../benchmark/PROTOCOL.md) for the
+rules. The results page is `benchmark/site/index.html`.
 
 ## 10. Using CROSS from Python
 

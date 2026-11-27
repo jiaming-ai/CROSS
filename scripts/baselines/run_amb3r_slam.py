@@ -3,21 +3,22 @@
 
 AMB3R-SLAM (Wang & Agapito 2026, https://github.com/HengyiWang/amb3r-slam) keeps no map between runs.  Two protocols:
 
-  --protocol session (the saved-map, fresh-session protocol; amb3r_slam_session.py): the map-only run (--map-only) runs
-      the map session as upstream runs a sequence and stores the finished map next to its result (<out>/state: submaps,
-      their optimised poses, the frames' poses, the retrieval probes); every query (T2) or trial (T3) is then a new
-      session in that restored map (--map-dir: the map run's folder), all trials of a query in one process, each from
-      the same restored map.  The query is a new chain (own front end, warm-up and submaps, no edge to the map's last
-      submap, long-context windows inside the query), retrieval starts from the map's probes only (no hit history or
-      suppression carried over; map and query probes are not neighbours in time), a loop between the query and the
-      map is verified geometrically but not by the gates that measure along a chain between its ends, the first such
-      loop sets the query chain's frame, and the query's pose graph is optimised with the map held fixed.  The map of
-      every trial is the map-only run's map.
-  --protocol stream (default, the original protocol): the map traversal and the query traversal (or one trial) are
-      concatenated into one stream, as for VGGT-SLAM 2.0 (run_vggt_slam.py) and MASt3R-SLAM.  This glues the query to
-      the end of the map session: its 96-frame submaps reconstruct the first query frames together with the map's last
-      frames, retrieval passes map-tail matches to the first query probes, the drift gates measure through the jump and
-      query links bend the map (outputs/2026-11-25_vggt_slam_discrepancy/REPORT.md section 11).
+  --protocol session (default since 2026-11-27; the saved-map, fresh-session protocol; amb3r_slam_session.py): the
+      map-only run (--map-only) runs the map session as upstream runs a sequence and stores the finished map next to
+      its result (<out>/state: submaps, their optimised poses, the frames' poses, the retrieval probes); every query
+      (T2) or trial (T3) is then a new session in that restored map (--map-dir: the map run's folder), all trials of a
+      query in one process, each from the same restored map.  The query is a new chain (own front end, warm-up and
+      submaps, no edge to the map's last submap, long-context windows inside the query), retrieval starts from the
+      map's probes only (no hit history or suppression carried over; map and query probes are not neighbours in time),
+      a loop between the query and the map is verified geometrically but not by the gates that measure along a chain
+      between its ends, the first such loop sets the query chain's frame, and the query's pose graph is optimised with
+      the map held fixed.  The map of every trial is the map-only run's map.
+  --protocol stream (the original protocol, of the 2026-10 results): the map traversal and the query traversal (or one
+      trial) are concatenated into one stream, as in the stream protocols of VGGT-SLAM 2.0 (run_vggt_slam.py) and
+      MASt3R-SLAM.  This glues the query to the end of the map session: its 96-frame submaps reconstruct the first query
+      frames together with the map's last frames, retrieval passes map-tail matches to the first query probes, the drift
+      gates measure through the jump and query links bend the map (outputs/2026-11-25_vggt_slam_discrepancy/REPORT.md
+      section 11).
 
 It gives every frame a pose: the final poses after its pose graph (frames between its reconstructed views
 interpolated).  Query frames count as localized only from the first query frame that an accepted loop closure links to
@@ -63,7 +64,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import shutil
 import signal
 import subprocess
@@ -268,9 +268,9 @@ def main():
     ap.add_argument("--stereo-depth", nargs=2, type=float, default=None, metavar=("MIN", "MAX"),
                     help="stereo depth range in m (0 = no limit) instead of STEREO_DEPTH (experiments only)")
     ap.add_argument("--map-only", action="store_true", help="run on the map sequence alone (single-session accuracy)")
-    ap.add_argument("--protocol", choices=["stream", "session"], default="stream",
-                    help="stream: map session and query in one image stream; session: the map-only run stores the map, "
-                         "every query or trial is a new session in it (amb3r_slam_session.py)")
+    ap.add_argument("--protocol", choices=["stream", "session"], default="session",
+                    help="session (default): the map-only run stores the map, every query or trial is a new session in it "
+                         "(amb3r_slam_session.py); stream: map session and query in one image stream")
     ap.add_argument("--map-dir", default=None, help="--protocol session: folder of the map-only run (its state/ is restored)")
     ap.add_argument("--trial-len", type=int, default=0)
     ap.add_argument("--trial-stride", type=int, default=None)

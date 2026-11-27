@@ -292,8 +292,8 @@ def run_stream(amb3r_dir, m, out_path):
 
 def run_session(amb3r_dir, m, out_dir):
     """Every trial of the manifest as a new session in the stored map (amb3r_slam_session.py)."""
-    import torch
     import amb3r_slam_session as ses
+    import torch
     from amb3r_slam.datasets.common import _LazyFrames
     os.makedirs(out_dir, exist_ok=True)
     pipe, K, Km, W, H, src = setup(amb3r_dir, m)

@@ -3,13 +3,14 @@
 traversal.
 
 LingBot-Map has no map persistence, so the map traversal and the query traversal (or one trial of it) are concatenated
-into one image stream, as for MASt3R-SLAM and VGGT-SLAM 2.0 (run_vggt_slam.py): the model streams through the map
-session, then continues into the query frames with its KV cache (anchor / scale frames, the last keyframes, and the
-camera tokens of evicted frames as trajectory memory).  It estimates a pose for every frame.  The map part is aligned to
-ground truth with Sim(3) (monocular) and the same transform evaluates the query part (see sim3_to_gt).
-LingBot-Map has no relocalization or loop-closure step, so nothing tells which query poses it has linked to the map:
-every query pose counts (only the protocol's coverage and moving-robot rules apply, as for MASt3R-SLAM without its
-edge log), and its T2 / T3 are upper bounds.  A pose right after the jump between the traversals may be only the
+into one image stream, as in the stream protocols of MASt3R-SLAM and VGGT-SLAM 2.0 (run_vggt_slam.py; their default is a
+new session from the saved map, which LingBot-Map, with no relocalization step, could not join): the model streams
+through the map session, then continues into the query frames with its KV cache (anchor / scale frames, the last
+keyframes, and the camera tokens of evicted frames as trajectory memory).  It estimates a pose for every frame.  The map
+part is aligned to ground truth with Sim(3) (monocular) and the same transform evaluates the query part (see
+sim3_to_gt). LingBot-Map has no relocalization or loop-closure step, so nothing tells which query poses it has linked to
+the map: every query pose counts (only the protocol's coverage and moving-robot rules apply, as for MASt3R-SLAM without
+its edge log), and its T2 / T3 are upper bounds.  A pose right after the jump between the traversals may be only the
 stream's continuation; it is still scored against the ground truth.
 The model runs through lingbot_map_stream.py (frames read one at a time, upstream model code unmodified).  T3 trials
 share the map part of their streams: it is computed once and the model's streaming state restored before each trial,

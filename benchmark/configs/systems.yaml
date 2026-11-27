@@ -239,12 +239,16 @@ rtabmap_vi:
   map_reuse: database, localization mode
   skip: [kitti/rgbd]
 
+# MASt3R-SLAM, VGGT-SLAM 2.0 and AMB3R-SLAM have no map persistence (runner: concat): every query session or trial
+# starts as a new session without a pose from the state the map session ends with (VGGT-SLAM 2.0 and AMB3R-SLAM save it
+# after the map run; MASt3R-SLAM keeps it in memory, running the map once per query process): their runners'
+# --protocol session, default since 2026-11-27 (--args "--protocol stream": the single stream of the 2026-10 results)
 mast3r_slam:
   label: MASt3R-SLAM
   runner: concat
   setups: [mono]
   uses_odometry: false
-  map_reuse: concatenated stream
+  map_reuse: map state kept in memory, every query a new session
   sim3_setups: [mono]
 
 vggt_slam:
@@ -252,7 +256,7 @@ vggt_slam:
   runner: concat
   setups: [mono]
   uses_odometry: false
-  map_reuse: concatenated stream
+  map_reuse: saved solver state, every query a new session
   sim3_setups: [mono]
 
 # streaming feed-forward reconstruction (KV cache over the map session's keyframes); no relocalization step, so every
@@ -273,6 +277,6 @@ amb3r_slam:
   runner: concat
   setups: [mono, stereo, rgbd]
   uses_odometry: false
-  map_reuse: concatenated stream
+  map_reuse: stored map, every query a new session
   sim3_setups: [mono]
   skip: [kitti/rgbd]

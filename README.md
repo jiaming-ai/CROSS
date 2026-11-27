@@ -42,7 +42,8 @@ or from feature matching with PnP on depth.
   optimization, a keyframe quality filter, and optional GNSS / compass anchoring.
 - **Remote sessions**: the GPU work on a server, the odometry on the robot (the torch-free `cross-edge` package).
 - **Benchmark**: one protocol (mapping accuracy, multi-session localization, relocalization success) on KITTI,
-  OpenLORIS-Scene, ROVER and SimChange, with ORB-SLAM3, RTAB-Map, MASt3R-SLAM and VGGT-SLAM 2.0 as baselines.
+  OpenLORIS-Scene, ROVER and SimChange, with ORB-SLAM3, RTAB-Map, MASt3R-SLAM, VGGT-SLAM 2.0, LingBot-Map and
+  AMB3R-SLAM as baselines.
 - **Optional packages**: Gaussian-splatting reconstruction of a saved map ([cross_world](docs/WORLD.md)) and
   navigation on the same backbone ([cross_nav](cross_nav/README.md)).
 

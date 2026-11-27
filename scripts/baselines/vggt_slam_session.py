@@ -105,6 +105,7 @@ def _main_parser(repo):
 def _image_names(folder):
     """main.py's image list: the folder's files without depth / txt / db names, sorted by number."""
     import glob
+
     import vggt_slam.slam_utils as utils
     names = [f for f in glob.glob(os.path.join(folder, "*"))
              if "depth" not in os.path.basename(f).lower() and "txt" not in os.path.basename(f).lower()
@@ -320,7 +321,6 @@ class SessionBoundary:
 
 def run_query(repo, state_dir: Path, argv, attach_init):
     import cv2
-    import numpy as np
     import torch
     import vggt_slam.solver as solver_module
     from vggt.models.vggt import VGGT

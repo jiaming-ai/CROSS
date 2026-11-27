@@ -3,21 +3,21 @@
 
 MASt3R-SLAM cannot save or load a map.  Two protocols give the query access to the map session:
 
---protocol session (the benchmark's protocol for MASt3R-SLAM since 2026-11-25): every query (T2) or trial (T3) is a new
-    session in the finished map.  One MASt3R-SLAM process runs the map frames once, keeps the map's state at the
-    map / query boundary (keyframes, factor graph, retrieval database, shared states; the back end has finished every
-    keyframe), and runs each trial from that state: the state is restored before every trial, and the trial starts
-    like a session that has lost tracking (relocalization mode at its first frame, which is what MASt3R-SLAM does when
-    tracking is lost; no pose; the tracker's matching reset), so the query never continues the map's track.  The map
-    is run once per process instead of once per trial because the restored state is the state that ends the map run,
-    exactly (an in-memory copy: no file holds MASt3R-SLAM's several-GB map), while a replay per trial costs the whole
-    map session again for every trial (corridor1-1: about 14 min per replay on an H200).  The map that every trial of
-    a process starts from is therefore the same map, and with the synchronous back end (below) it is also the map of
-    the map-only run (T1): with --map-dir the runner compares the two and stores the result (map_vs_t1).  It was
-    byte-identical in every session checked, all run on the GPU model of the map run (an L20); run the map task and
-    the queries on one GPU model, since other kernels may round differently.
---protocol stream (the single stream of the 2026-10 results, now with the changes below; the default until the Table 2
-    re-run): the map session and the trial in one image stream, one process per trial; the query continues the map's
+--protocol session (default since 2026-11-27; the benchmark's protocol for MASt3R-SLAM since 2026-11-25): every query
+    (T2) or trial (T3) is a new session in the finished map.  One MASt3R-SLAM process runs the map frames once, keeps
+    the map's state at the map / query boundary (keyframes, factor graph, retrieval database, shared states; the back
+    end has finished every keyframe), and runs each trial from that state: the state is restored before every trial,
+    and the trial starts like a session that has lost tracking (relocalization mode at its first frame, which is what
+    MASt3R-SLAM does when tracking is lost; no pose; the tracker's matching reset), so the query never continues the
+    map's track.  The map is run once per process instead of once per trial because the restored state is the state that
+    ends the map run, exactly (an in-memory copy: no file holds MASt3R-SLAM's several-GB map), while a replay per trial
+    costs the whole map session again for every trial (corridor1-1: about 14 min per replay on an H200).  The map that
+    every trial of a process starts from is therefore the same map, and with the synchronous back end (below) it is
+    also the map of the map-only run (T1): with --map-dir the runner compares the two and stores the result
+    (map_vs_t1).  It was byte-identical in every session checked, all run on the GPU model of the map run (an L20); run
+    the map task and the queries on one GPU model, since other kernels may round differently.
+--protocol stream (the single stream of the 2026-10 results, now with the changes below; the default until 2026-11-27):
+    the map session and the trial in one image stream, one process per trial; the query continues the map's
     track across the jump between the two traversals and has to recognise the place by itself (relocalization or loop
     closure).
 T3 trials: benchmark/run.py passes --max-trials from its --concat-max-trials, and the benchmark keeps its default 5 for
@@ -270,9 +270,9 @@ def main():
     ap.add_argument("--max-trials", type=int, default=0,
                     help="evaluate at most this many evenly spaced trials (0: all; benchmark/run.py passes its "
                          "--concat-max-trials, 5 in the tables: see the docstring)")
-    ap.add_argument("--protocol", choices=["stream", "session"], default="stream",
-                    help="session: every query / trial a new session in the map, run once per process; stream: the map "
-                         "session and the trial in one image stream, one process per trial")
+    ap.add_argument("--protocol", choices=["stream", "session"], default="session",
+                    help="session (default): every query / trial a new session in the map, run once per process; stream: "
+                         "the map session and the trial in one image stream, one process per trial")
     ap.add_argument("--map-dir", default=None,
                     help="session: folder of the map-only run, to check that the map is the same")
     ap.add_argument("--frame-step", type=int, default=2,

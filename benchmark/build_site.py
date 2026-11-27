@@ -65,7 +65,7 @@ def plane(traj_gt, traj_est):
 # the fields of a run the page reads (plus lr@<threshold>); everything else stays in results.json
 RUN_FIELDS = ("track", "dataset", "scene", "system", "setup", "sequence", "map", "query", "status", "rc", "ate_rmse",
               "completeness", "n_poses", "align", "scale", "scale_sim3", "failed", "ms_ate", "est_frac", "rs1", "rs2", "n_trials",
-              "concat", "thresholds", "odom_fallback")
+              "concat", "protocol", "thresholds", "odom_fallback")
 RUN_BASE = 100000          # a run reference = chunk index * RUN_BASE + index in the chunk
 
 
