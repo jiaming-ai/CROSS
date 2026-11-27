@@ -7,8 +7,8 @@ The page is static: open benchmark/site/index.html from the file system or serve
 Tables reuse the aggregation of make_tables.py; every table cell lists the runs behind it, whose trajectories,
 error curves and trial outcomes the page plots.  Failure cases: the worst runs per system are selected here (see `failures`); the cause analysis and the case videos come
 from benchmark/failure_analysis.py and benchmark/make_failure_assets.py (benchmark/results/failure_*.json).
-The page shows the latest results of the reported datasets only (make_tables.REPORTED_DATASETS); every earlier run stays
-in benchmark/results/history.json (collect.py).
+The page shows the latest results of the reported datasets only (make_tables.REPORTED_DATASETS); earlier runs are in the
+git history of benchmark/results/results.json.
 
 Files (all loaded with <script> tags, so the page also works from file://):
   site/data.js           what the page needs to open: tables, summary, systems, datasets (a few hundred KB)

@@ -48,7 +48,7 @@ def test_a_cell_taken_over_by_a_run_without_frames_drops_the_earlier_runs(tmp_pa
     (root / "a").mkdir(parents=True)
     (root / "a" / "result.json").write_text(json.dumps(cell("t1", "00", "00", time="t1", status="failed", ate_rmse=None)))
     subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / "benchmark" / "collect.py"), str(root),
-                    "--merge", "--out", str(out), "--history", ""], check=True, capture_output=True)
+                    "--merge", "--out", str(out)], check=True, capture_output=True)
     back = load_results(out, frames=True, lock=tmp_path / "frames.json", frames_dir=out.parent / "frames")
     assert back[0]["status"] == "failed" and "traj_gt" not in back[0]       # not the run it replaced
     assert back[1]["traj_gt"] == [[1, 1, 1]]                                # its own, kept
