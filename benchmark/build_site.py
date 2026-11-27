@@ -7,14 +7,14 @@ The page is static: open benchmark/site/index.html from the file system or serve
 Tables reuse the aggregation of make_tables.py; every table cell lists the runs behind it, whose trajectories,
 error curves and trial outcomes the page plots.  Failure cases: the worst runs per system are selected here (see `failures`); the cause analysis and the case videos come
 from benchmark/failure_analysis.py and benchmark/make_failure_assets.py (benchmark/results/failure_*.json).
-The History tab shows the same tables per code version (the `commit` of the runs, from benchmark/results/history.json
-written by collect.py), one row per commit that has results, so a change can be traced back to the commit that made it.
+The page shows the latest results of the reported datasets only (make_tables.REPORTED_DATASETS); every earlier run stays
+in benchmark/results/history.json (collect.py).
 
 Files (all loaded with <script> tags, so the page also works from file://):
   site/data.js           what the page needs to open: tables, summary, systems, datasets (a few hundred KB)
   site/runs/<chunk>.js   the plotted runs of one track · dataset · scene (trajectories, error curves, trials), loaded
                          when a cell, plot or tab needs them; table cells reference runs as chunk * RUN_BASE + index
-  site/failures.js       Failure cases tab;  site/history.js  History tab
+  site/failures.js       Failure cases tab
 """
 from __future__ import annotations
 
@@ -129,12 +129,10 @@ def table_models(T: mt.Tables, runs_by_key):
                          "pending": sy[system]["runner"] == "pending", "cells": cells})
         out["t1"][dataset] = {"cols": scenes + ["mean", "scale err. (mono)"], "rows": rows}
     for track in ("t2", "t3"):
-        for dataset in ("openloris", "rover", "simchange_v3", "simchange"):
+        for dataset in ("openloris", "rover", "simchange_v3"):
             cfg = ds[dataset]
             scenes = [s for s in cfg["scenes"] if cfg["scenes"][s].get("queries")] or \
                 sorted({r["scene"] for k, v in T.idx.items() if k[0] == track and k[1] == dataset for r in v})
-            if track == "t2" and dataset == "simchange":
-                continue
             rows = []
             for system, setup in mt.rows_for(ds, sy, dataset):
                 rs = T.idx[(track, dataset, system, setup)]
@@ -176,70 +174,6 @@ def prepare(results, ds_cfg, sy, seed):
     return results
 
 
-def commit_id(r):
-    """Code version of a run: the short hash when `commit` is one, else the label as recorded ('unrecorded' if none)."""
-    c = (r.get("commit") or "").strip()
-    if not c:
-        return "unrecorded"
-    return c[:7] if re.fullmatch(r"[0-9a-f]{7,40}", c) else c
-
-
-def commit_info(ids, runs_by_commit):
-    """{id: {date, subject, tags, runs, first, last}}: commit date and subject from git (hash ids), run times."""
-    out = {}
-    for c in ids:
-        times = sorted(r.get("time") or "" for r in runs_by_commit[c].values())
-        info = {"runs": len(runs_by_commit[c]), "first": times[0][:16] if times else "", "last": times[-1][:16] if times else ""}
-        if re.fullmatch(r"[0-9a-f]{7}", c):
-            g = subprocess.run(["git", "show", "-s", "--format=%ad%x00%s%x00%D", "--date=format:%Y-%m-%d %H:%M", c],
-                               cwd=ROOT, capture_output=True, text=True)
-            if g.returncode == 0 and g.stdout:
-                date, subject, refs = (g.stdout.strip().split("\x00") + ["", ""])[:3]
-                info.update(date=date, subject=subject,
-                            tags=[x.strip()[5:] for x in refs.split(",") if x.strip().startswith("tag: ")])
-        info.setdefault("date", info["first"])
-        info.setdefault("subject", "" if re.fullmatch(r"[0-9a-f]{7}", c) else c)
-        out[c] = info
-    return out
-
-
-class _NoIds(dict):
-    def __missing__(self, k):
-        return ""
-
-
-def history_models(hist, current, ds_cfg, sy, seed):
-    """The tables of table_models once per code version: {"commits": {...}, "tables": {track: {dataset: {"cols",
-    "rows": [{system, setup, label, commit, current, cells: [text]}]}}}}; a row per commit that ran the system on the
-    dataset; `current`: the version (one of the versions) behind the method's cells in the T1-T3 tabs."""
-    shown = defaultdict(set)
-    for r in current:
-        shown[(r["track"], r["dataset"], r["system"], r["setup"])].add(commit_id(r))
-    by_commit = defaultdict(dict)
-    for r in hist:
-        if r.get("seed", 0) != seed:
-            continue
-        c, k = commit_id(r), run_id(r)
-        if k not in by_commit[c] or (r.get("time") or "") >= (by_commit[c][k].get("time") or ""):
-            by_commit[c][k] = r
-    tables = {}
-    for c, cells in by_commit.items():
-        T = mt.Tables(prepare([dict(r) for r in cells.values()], ds_cfg, sy, seed), seed)
-        for track, per_ds in table_models(T, _NoIds()).items():
-            for dataset, m in per_ds.items():
-                dst = tables.setdefault(track, {}).setdefault(dataset, {"cols": m["cols"], "rows": []})
-                for row in m["rows"]:
-                    texts = [x["text"] for x in row["cells"]]
-                    if row["pending"] or all(t in (mt.PENDING, mt.NA, "") for t in texts):
-                        continue                   # not run with this code version
-                    cur = any(c in shown[(t, d, row["system"], row["setup"])]
-                              for t in ("t1", "t2", "t3") if t == track
-                              for d in ([dataset] if dataset != "all" else mt.T3_DATASETS))
-                    dst["rows"].append({"system": row["system"], "setup": row["setup"], "label": row["label"],
-                                        "commit": c, "current": cur, "cells": texts})
-    return {"commits": commit_info(list(by_commit), by_commit), "tables": tables}
-
-
 def failures(results, runs_by_key, per_system=4):
     """Failure cases per system · setup: crashed / incomplete maps (T1), the worst-localized query sessions (T2) and
     failed relocalization trials (T3), worst first."""
@@ -269,7 +203,6 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default=str(ROOT / "benchmark/results/results.json"))
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--history", default=str(ROOT / "benchmark/results/history.json"))
     ap.add_argument("--defaults-only", action="store_true", help="update adopted-default notes without rescoring tables")
     a = ap.parse_args()
     write_default_changes()
@@ -277,6 +210,7 @@ def main():
         return
     # with the per-frame data of the cells (benchmark/results/frames/, downloaded from the Hub when missing)
     results = load_results(Path(a.results), frames=True) if Path(a.results).is_file() else []
+    results = [r for r in results if r.get("dataset") in mt.REPORTED_DATASETS]     # the latest results only
     ds_cfg, sy_cfg = mt.load()
     results, sy_cfg = mt.odom_rows(results, sy_cfg, ds_cfg)    # runs with VIO odometry etc. as rows of their own
     results = prepare(results, ds_cfg, sy_cfg, a.seed)
@@ -300,13 +234,10 @@ def main():
                     "cases": json.loads(fc.read_text())["cases"] if fc.is_file() else [],
                     "text": {k: v for k, v in yaml.safe_load(fspec.read_text()).items() if k in ("intro", "findings", "groups", "notes")}
                     if fspec.is_file() else {}}
-    legacy = ROOT / "benchmark/results/legacy.json"
     dstats = ROOT / "benchmark/results/datasets.json"
     samples = ROOT / "benchmark/results/dataset_samples.json"       # make_dataset_assets.py
     js = lambda x: json.dumps(x, separators=(",", ":"), ensure_ascii=False)       # noqa: E731
-    parts = {"failures": failure_page,
-             "history": history_models(mt.odom_rows(json.loads(Path(a.history).read_text())["runs"], sy_cfg, ds_cfg)[0],
-                                       results, ds_cfg, sy_cfg, a.seed) if Path(a.history).is_file() else None}
+    parts = {"failures": failure_page}
     run_files = {name: "window.BENCH_RUNS(" + js(name) + "," + js([slim_run(r) for _, r in groups[name]]) + ");\n"
                  for name in chunks}
     parts_js = {k: f"window.BENCH_PART({js(k)},{js(v)});\n" for k, v in parts.items()}
@@ -316,17 +247,18 @@ def main():
     data = {
         "generated": time.strftime("%Y-%m-%d %H:%M"), "commit": commit, "seed": a.seed, "version": version,
         "systems": T.sy, "datasets": {k: {kk: vv for kk, vv in v.items() if kk != "scenes"} | {"scenes": list(v["scenes"])}
-                                      for k, v in T.ds.items()},
+                                      for k, v in T.ds.items() if k in mt.REPORTED_DATASETS},
         # summary tables: [key, title, note, markdown]; their rows are the methods in `order` (make_tables.summary_table)
         "summary": T.summary(), "tables": table_models(T, runs_by_key), "chunks": chunks, "run_base": RUN_BASE,
         "n_runs": len(results), "failures": failures(results, runs_by_key),
-        "legacy": json.loads(legacy.read_text()) if legacy.is_file() else None,
-        "datastats": json.loads(dstats.read_text()) if dstats.is_file() else {},
-        "samples": json.loads(samples.read_text()) if samples.is_file() else {},
+        "datastats": {k: v for k, v in (json.loads(dstats.read_text()) if dstats.is_file() else {}).items()
+                      if k in mt.REPORTED_DATASETS},
+        "samples": {k: v for k, v in (json.loads(samples.read_text()) if samples.is_file() else {}).items()
+                    if k in mt.REPORTED_DATASETS},
         "order": order,
         "splits": {d: [[sc, {"map": v["map"], "queries": v.get("queries", []), "thresholds": c["thresholds"]}]
                        for sc, v in c["scenes"].items()]
-                   for d, c in T.ds.items()},
+                   for d, c in T.ds.items() if d in mt.REPORTED_DATASETS},
     }
     SITE.mkdir(parents=True, exist_ok=True)
     (SITE / "data.js").write_text("window.BENCH = " + js(data) + ";\n")

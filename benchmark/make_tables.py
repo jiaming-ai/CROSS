@@ -134,8 +134,7 @@ def dataset_section(ds_cfg):
     if not f.is_file():
         return ""
     st = json.loads(f.read_text())
-    names = {"kitti": "KITTI odometry", "openloris": "OpenLORIS-Scene", "rover": "ROVER campus_large", "simchange_v3": "SimChange v3",
-             "simchange": "SimChange v2"}
+    names = {"kitti": "KITTI odometry", "openloris": "OpenLORIS-Scene", "rover": "ROVER campus_large", "simchange_v3": "SimChange v3"}
     out = ["## Datasets", "",
            "A *session* is one recorded traversal. In each scene, the map session builds the map; every other session is a query "
            "session, run against that map once as a whole (T2) and as independent 10 s trials (T3). All sessions run at 10 Hz. "
@@ -143,7 +142,7 @@ def dataset_section(ds_cfg):
            "| dataset | scene | sessions (map + queries) | map session | query sessions | T3 trials |",
            "|---|---|---|---|---|---|"]
     details = []
-    for d in ("kitti", "openloris", "rover", "simchange_v3", "simchange"):
+    for d in REPORTED_DATASETS:
         for scene in ds_cfg.get(d, {}).get("scenes", {}):
             rows = st.get(d, {}).get(scene)
             sc = ds_cfg[d]["scenes"][scene]
@@ -604,7 +603,7 @@ class Tables:
     def t3_overall_table(self):
         head = ["system · setup"] + [f"{DS_NAMES[d]} RS@{self.ds[d]['thresholds'][0]:g}/{self.ds[d]['thresholds'][1]:g} m"
                                      for d in T3_DATASETS] + ["overall"]
-        lines = ["Overall = mean over the three datasets (OpenLORIS, ROVER, SimChange v3; SimChange v2 until 2026-10-25) of the "
+        lines = ["Overall = mean over the three datasets (OpenLORIS, ROVER, SimChange v3) of the "
                  "pooled success at each dataset's smaller / larger threshold "
                  "(a method missing a dataset has no overall value). (k/N ✗): k of the N query sessions failed (crash or "
                  "timeout after re-runs, or a failed map); every counted trial of a failed session counts as a failure.", "",
@@ -706,7 +705,9 @@ def fail_note(failed, n, pending=0):
 
 T1_DATASETS = ("kitti", "openloris", "rover")
 T3_DATASETS = ("openloris", "rover", "simchange_v3")     # SimChange v3 replaced v2 in the overall scores on 2026-10-25
-DS_NAMES = {"kitti": "KITTI", "openloris": "OpenLORIS", "rover": "ROVER", "simchange_v3": "SimChange v3", "simchange": "SimChange v2"}
+# the datasets of the tables and the page: the latest results only (SimChange v2, replaced by v3, is no longer reported)
+REPORTED_DATASETS = ("kitti", "openloris", "rover", "simchange_v3")
+DS_NAMES = {"kitti": "KITTI", "openloris": "OpenLORIS", "rover": "ROVER", "simchange_v3": "SimChange v3"}
 
 
 def old_rule_note(res) -> str:
@@ -729,7 +730,6 @@ def main():
     a = ap.parse_args()
     res = json.loads(Path(a.results).read_text())["results"] if Path(a.results).is_file() else []
     T = Tables(res, a.seed)
-    legacy = ROOT / "benchmark/results/legacy.md"
     parts = [
         "# CROSS benchmark results",
         "",
@@ -773,11 +773,8 @@ def main():
               "Independent 10 s trials (100 frames at 10 Hz, stride 50) that start without a pose; success when the final "
               "estimate is within 1 m / 2 m (indoors) or 3 m / 5 m (outdoors) of the pose the map implies."]
     parts += ["", "### Overall", "", T.t3_overall_table()]
-    for d, title in (("openloris", "OpenLORIS-Scene"), ("rover", "ROVER campus_large"), ("simchange_v3", "SimChange v3"),
-                     ("simchange", "SimChange v2 (until 2026-10-25 in the overall scores)")):
+    for d, title in (("openloris", "OpenLORIS-Scene"), ("rover", "ROVER campus_large"), ("simchange_v3", "SimChange v3")):
         parts += ["", f"### {title}", "", T.t3_table(d)]
-    if legacy.is_file():
-        parts += ["", legacy.read_text().strip()]
     Path(a.out).write_text("\n".join(parts) + "\n")
     print(f"wrote {a.out}")
 

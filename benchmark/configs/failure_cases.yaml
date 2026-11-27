@@ -125,6 +125,9 @@ cases:
 # and of the CROSS per-frame re-runs described in the case notes; update them when the results change.
 intro:
   - >-
+    A study of the runs of 2026-10-07: the code of that date, and SimChange v2, which SimChange v3 has since replaced.
+    Its numbers describe those runs, not the current tables.
+  - >-
     What do the failed relocalization trials have in common, across systems? Every T3 trial (10 s from a cold start
     against the stored map) was described by what its camera saw and how it moved: how many local features of its
     frames still match the map session at the true place (SIFT matches surviving RANSAC, called matchability below),

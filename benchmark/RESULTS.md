@@ -29,10 +29,6 @@ A *session* is one recorded traversal. In each scene, the map session builds the
 | SimChange v3 | hssd_house | 1 + 14 | 1080 frames, 1.8 min, 106 m | 14/14 ready: 924–1000 frames (22.9 min in total) | 264 |
 | SimChange v3 | hssd_restaurant | 1 + 14 | 1314 frames, 2.2 min, 146 m | 14/14 ready: 1150–1210 frames (28.0 min in total) | 332 |
 | SimChange v3 | corridor | 1 + 15 | 669 frames, 1.1 min, 95 m | 15/15 ready: 584–619 frames (15.3 min in total) | 178 |
-| SimChange v2 | hssd_house | 1 + 21 | 1080 frames, 1.8 min, 106 m | 21/21 ready: 455–1183 frames (34.5 min in total) | 397 |
-| SimChange v2 | hssd_restaurant | 1 + 21 | 1314 frames, 2.2 min, 146 m | 21/21 ready: 614–1406 frames (42.0 min in total) | 500 |
-| SimChange v2 | classroom | 1 + 20 | 159 frames, 0.3 min, 17 m | 20/20 ready: 75–140 frames (4.6 min in total) | 39 |
-| SimChange v2 | lonemonk | 1 + 14 | 713 frames, 1.2 min, 96 m | 14/14 ready: 352–1057 frames (17.2 min in total) | 199 |
 
 <details><summary>OpenLORIS-Scene · office: sessions</summary>
 
@@ -170,114 +166,6 @@ A *session* is one recorded traversal. In each scene, the map session builds the
 | corridor/objfeat_50+night_100 | query | 616 | 62 s | 85 m | 12 | 100 % |
 | corridor/sun_45_0+wander_0.3 | query | 584 | 58 s | 85 m | 11 | 100 % |
 | corridor/reverse | query | 619 | 62 s | 85 m | 12 | 100 % |
-
-</details>
-
-<details><summary>SimChange v2 · hssd_house: sessions</summary>
-
-| session | role | frames | duration | path | T3 trials | covered by the map |
-|---|---|---|---|---|---|---|
-| hssd_house/map | map | 1080 | 108 s | 106 m | – | – |
-| hssd_house/rearr_10 | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/rearr_25 | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/rearr_50 | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/rearr_75 | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/rearr_100 | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/rearr_50_s1 | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/rearr_50_s2 | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/rearr_50_remove | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/rearr_50_relocate | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/light_morning | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/light_evening | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/light_night | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/light_overcast | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/offset_1.0 | query | 1183 | 118 s | 100 m | 23 | 100 % |
-| hssd_house/yaw_45 | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/reverse | query | 1000 | 100 s | 97 m | 19 | 100 % |
-| hssd_house/half | query | 455 | 46 s | 49 m | 9 | 100 % |
-| hssd_house/rearr_50+light_night | query | 991 | 99 s | 97 m | 19 | 100 % |
-| hssd_house/rearr_50+reverse | query | 1000 | 100 s | 97 m | 19 | 100 % |
-| hssd_house/rearr_100+light_evening+reverse | query | 1000 | 100 s | 97 m | 19 | 100 % |
-| hssd_house/rearr_50+offset_1.0+light_overcast | query | 1183 | 118 s | 100 m | 23 | 100 % |
-
-</details>
-
-<details><summary>SimChange v2 · hssd_restaurant: sessions</summary>
-
-| session | role | frames | duration | path | T3 trials | covered by the map |
-|---|---|---|---|---|---|---|
-| hssd_restaurant/map | map | 1314 | 131 s | 146 m | – | – |
-| hssd_restaurant/rearr_10 | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/rearr_25 | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/rearr_50 | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/rearr_75 | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/rearr_100 | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/rearr_50_s1 | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/rearr_50_s2 | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/rearr_50_remove | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/rearr_50_relocate | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/light_morning | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/light_evening | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/light_night | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/light_overcast | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/offset_1.0 | query | 1406 | 141 s | 139 m | 28 | 100 % |
-| hssd_restaurant/yaw_45 | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/reverse | query | 1204 | 120 s | 134 m | 24 | 100 % |
-| hssd_restaurant/half | query | 614 | 61 s | 67 m | 12 | 100 % |
-| hssd_restaurant/rearr_50+light_night | query | 1210 | 121 s | 134 m | 24 | 100 % |
-| hssd_restaurant/rearr_50+reverse | query | 1204 | 120 s | 134 m | 24 | 100 % |
-| hssd_restaurant/rearr_100+light_evening+reverse | query | 1204 | 120 s | 134 m | 24 | 100 % |
-| hssd_restaurant/rearr_50+offset_1.0+light_overcast | query | 1406 | 141 s | 139 m | 28 | 100 % |
-
-</details>
-
-<details><summary>SimChange v2 · classroom: sessions</summary>
-
-| session | role | frames | duration | path | T3 trials | covered by the map |
-|---|---|---|---|---|---|---|
-| classroom/map | map | 159 | 16 s | 17 m | – | – |
-| classroom/light_morning | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/light_noon | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/light_afternoon | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/light_evening | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/light_night | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/light_overcast | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/move_25 | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/move_50 | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/move_100 | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/remove_50 | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/background | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/offset_0.5 | query | 140 | 14 s | 14 m | 2 | 100 % |
-| classroom/offset_1.0 | query | 140 | 14 s | 14 m | 2 | 100 % |
-| classroom/height_0.4 | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/yaw_15 | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/yaw_30 | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/yaw_45 | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/reverse | query | 140 | 14 s | 15 m | 2 | 100 % |
-| classroom/half | query | 75 | 8 s | 8 m | 1 | 100 % |
-| classroom/combo | query | 140 | 14 s | 15 m | 2 | 100 % |
-
-</details>
-
-<details><summary>SimChange v2 · lonemonk: sessions</summary>
-
-| session | role | frames | duration | path | T3 trials | covered by the map |
-|---|---|---|---|---|---|---|
-| lonemonk/map | map | 713 | 71 s | 96 m | – | – |
-| lonemonk/light_morning | query | 682 | 68 s | 92 m | 13 | 100 % |
-| lonemonk/light_evening | query | 682 | 68 s | 92 m | 13 | 100 % |
-| lonemonk/light_night | query | 682 | 68 s | 92 m | 13 | 100 % |
-| lonemonk/light_overcast | query | 682 | 68 s | 92 m | 13 | 100 % |
-| lonemonk/move_50 | query | 682 | 68 s | 92 m | 13 | 100 % |
-| lonemonk/background | query | 682 | 68 s | 92 m | 13 | 100 % |
-| lonemonk/offset_1.0 | query | 806 | 81 s | 96 m | 16 | 100 % |
-| lonemonk/offset_2.0 | query | 1057 | 106 s | 102 m | 21 | 96 % |
-| lonemonk/yaw_45 | query | 682 | 68 s | 92 m | 13 | 100 % |
-| lonemonk/reverse | query | 684 | 68 s | 92 m | 13 | 100 % |
-| lonemonk/half | query | 352 | 35 s | 46 m | 7 | 100 % |
-| lonemonk/reverse+offset_1.0 | query | 983 | 98 s | 94 m | 19 | 100 % |
-| lonemonk/light_night+reverse | query | 684 | 68 s | 92 m | 13 | 100 % |
-| lonemonk/light_evening+move_50+reverse+offset_1.0 | query | 983 | 98 s | 94 m | 19 | 100 % |
 
 </details>
 
@@ -680,7 +568,7 @@ Independent 10 s trials (100 frames at 10 Hz, stride 50) that start without a po
 
 ### Overall
 
-Overall = mean over the three datasets (OpenLORIS, ROVER, SimChange v3; SimChange v2 until 2026-10-25) of the pooled success at each dataset's smaller / larger threshold (a method missing a dataset has no overall value). (k/N ✗): k of the N query sessions failed (crash or timeout after re-runs, or a failed map); every counted trial of a failed session counts as a failure.
+Overall = mean over the three datasets (OpenLORIS, ROVER, SimChange v3) of the pooled success at each dataset's smaller / larger threshold (a method missing a dataset has no overall value). (k/N ✗): k of the N query sessions failed (crash or timeout after re-runs, or a failed map); every counted trial of a failed session counts as a failure.
 
 | system · setup | OpenLORIS RS@1/2 m | ROVER RS@3/5 m | SimChange v3 RS@1/2 m | overall |
 |---|---|---|---|---|
@@ -853,85 +741,3 @@ Cells: RS@1 m / RS@2 m, the fraction of trials whose final pose lies within 1 m 
 | AMB3R-SLAM · mono | 0.59 / 0.59 | 0.54 / 0.54 | 0.81 / 0.81 | 0.65 / 0.65 [215, 0.59–0.71] |
 | AMB3R-SLAM · stereo | 0.59 / 0.59 | 0.54 / 0.54 | 0.81 / 0.81 | 0.65 / 0.65 [215, 0.59–0.71] |
 | AMB3R-SLAM · RGB-D | 0.59 / 0.59 | 0.54 / 0.54 | 0.81 / 0.81 | 0.65 / 0.65 [215, 0.59–0.71] |
-
-### SimChange v2 (until 2026-10-25 in the overall scores)
-
-Cells: RS@1 m / RS@2 m, the fraction of trials whose final pose lies within 1 m / 2 m of the pose the map implies, pooled over the scene's trials whose last frame the map covers and in which the robot moves in at least half of the frames. (k/N ✗): k of the N query sessions failed; their trials count as failures.
-
-| system · setup | hssd_house | hssd_restaurant | classroom | lonemonk | all queries [trials, 95 % CI of RS@2 m] |
-|---|---|---|---|---|---|
-| CROSS (PnP, external odometry) · RGB-D ⁽ᵒ⁾ | 0.96 / 0.97 | 0.94 / 0.95 | 0.97 / 1.00 | 0.78 / 0.79 | 0.92 / 0.93 [1132, 0.91–0.94] |
-| CROSS (PnP, stereo VIO odometry) · RGB-D ⁽ᵒ⁾ | 0.96 / 0.97 | 0.95 / 0.95 | 0.97 / 1.00 | 0.78 / 0.79 | 0.92 / 0.93 [1132, 0.91–0.94] |
-| CROSS (PnP, visual odometry) · RGB-D | 0.96 / 0.96 | 0.94 / 0.95 | 0.97 / 1.00 | 0.73 / 0.74 | 0.91 / 0.92 [1132, 0.90–0.93] |
-| CROSS (VGGT-Omega scaled by depth, external odometry) · RGB-D ⁽ᵒ⁾ | 1.00 / 1.00 | 0.99 / 1.00 | 1.00 / 1.00 | 0.97 / 0.97 | 0.99 / 0.99 [1132, 0.99–1.00] |
-| CROSS (VGGT-Omega scaled by depth, stereo VIO odometry) · RGB-D ⁽ᵒ⁾ | 0.99 / 1.00 | 0.99 / 1.00 | 1.00 / 1.00 | 0.98 / 0.98 | 0.99 / 0.99 [1132, 0.99–1.00] |
-| CROSS (VGGT-Omega, external odometry) · stereo ⁽ᵒ⁾ | 1.00 / 1.00 | 0.99 / 1.00 | 1.00 / 1.00 | 0.95 / 0.96 | 0.99 / 0.99 [1132, 0.98–1.00] |
-| CROSS (VGGT-Omega, stereo VIO odometry) · stereo ⁽ᵒ⁾ | 1.00 / 1.00 | 0.98 / 0.99 | 1.00 / 1.00 | 0.95 / 0.96 | 0.98 / 0.99 [1132, 0.98–0.99] |
-| CROSS (VGGT-Omega, visual odometry) · stereo | 0.99 / 0.99 | 0.98 / 0.98 | 1.00 / 1.00 | 0.95 / 0.95 | 0.98 / 0.98 [1132, 0.97–0.99] |
-| CROSS (VGGT-Omega, VGGT-inertial odometry) · stereo ⁽ⁱ⁾ | 1.00 / 1.00 | 0.99 / 1.00 | 0.97 / 1.00 | 0.93 / 0.95 | 0.98 / 0.99 [1132, 0.98–0.99] |
-| CROSS (DA3, external odometry) · mono ⁽ᵒ⁾ | 0.98 / 0.98 | 0.96 / 0.97 | 1.00 / 1.00 | 0.77 / 0.78 | 0.94 / 0.94 [1132, 0.92–0.95] |
-| CROSS (DA3, stereo VIO odometry) · mono ⁽ᵒ⁾ | 0.98 / 0.98 | 0.96 / 0.97 | 1.00 / 1.00 | 0.79 / 0.79 | 0.94 / 0.94 [1132, 0.93–0.95] |
-| CROSS (DA3, visual odometry) · mono | 0.93 / 0.96 | 0.81 / 0.85 | 1.00 / 1.00 | 0.61 / 0.67 | 0.82 / 0.86 [1132, 0.84–0.88] |
-| CROSS (VGGT-Omega mono, external odometry) · mono ⁽ᵒ⁾ | 1.00 / 1.00 | 0.98 / 0.99 | 1.00 / 1.00 | 0.96 / 0.96 | 0.98 / 0.99 [1132, 0.98–1.00] |
-| CROSS (VGGT-Omega mono, stereo VIO odometry) · mono ⁽ᵒ⁾ | 1.00 / 1.00 | 0.98 / 0.99 | 1.00 / 1.00 | 0.97 / 0.97 | 0.99 / 0.99 [1132, 0.98–0.99] |
-| CROSS (VGGT-Omega mono, visual odometry) · mono | 0.95 / 0.99 | 0.94 / 0.99 | 1.00 / 1.00 | 0.94 / 0.95 | 0.95 / 0.98 [1132, 0.98–0.99] |
-| CROSS (VGGT-Omega mono, visual-inertial odometry) · mono ⁽ⁱ⁾ | 1.00 / 1.00 | 0.94 / 0.99 | 1.00 / 1.00 | 0.96 / 0.96 | 0.97 / 0.99 [1132, 0.98–0.99] |
-| CROSS (VGGT-Omega mono, VGGT-inertial odometry) · mono ⁽ⁱ⁾ | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 0.94 / 0.95 | 0.99 / 0.99 [1132, 0.98–0.99] |
-| ORB-SLAM3 · RGB-D | 0.71 / 0.72 | 0.61 / 0.63 | 0.92 / 0.92 | 0.64 / 0.64 | 0.66 / 0.67 [1132, 0.65–0.70] |
-| ORB-SLAM3 · stereo | 0.52 / 0.52 | 0.56 / 0.57 | 0.92 / 0.92 | 0.46 / 0.46 | 0.54 / 0.55 [1132, 0.52–0.57] |
-| ORB-SLAM3 · mono | 0.68 / 0.70 | 0.55 / 0.59 | 1.00 / 1.00 | 0.31 / 0.39 | 0.57 / 0.61 [1132, 0.58–0.64] |
-| ORB-SLAM3 (visual-inertial) · RGB-D ⁽ⁱ⁾ | 0.84 / 0.85 | 0.80 / 0.80 | 0.90 / 0.90 | 0.70 / 0.70 | 0.80 / 0.80 [1132, 0.78–0.83] |
-| ORB-SLAM3 (visual-inertial) · stereo ⁽ⁱ⁾ | 0.85 / 0.85 | 0.80 / 0.80 | 0.95 / 0.95 | 0.70 / 0.70 | 0.80 / 0.80 [1132, 0.78–0.83] |
-| ORB-SLAM3 (visual-inertial) · mono ⁽ⁱ⁾ | 0.60 / 0.60 | 0.22 / 0.22 | 0.26 / 0.26 | 0.14 / 0.14 | 0.34 / 0.34 [1132, 0.31–0.37] |
-| RTAB-Map (external odometry) · RGB-D ⁽ᵒ⁾ | 0.84 / 0.84 | 0.89 / 0.89 | 0.97 / 1.00 | 0.73 / 0.73 (1/14 ✗) | 0.85 / 0.85 [1132, 0.83–0.87] (1/76 ✗) |
-| RTAB-Map (external odometry) · stereo ⁽ᵒ⁾ | 0.82 / 0.83 | 0.89 / 0.89 | 1.00 / 1.00 | 0.74 / 0.76 | 0.84 / 0.85 [1132, 0.83–0.87] |
-| RTAB-Map (stereo VIO odometry) · RGB-D ⁽ᵒ⁾ | 0.83 / 0.84 | 0.89 / 0.89 | 0.95 / 1.00 | 0.71 / 0.76 | 0.84 / 0.85 [1132, 0.83–0.87] |
-| RTAB-Map (stereo VIO odometry) · stereo ⁽ᵒ⁾ | 0.83 / 0.83 | 0.89 / 0.89 | 1.00 / 1.00 | 0.73 / 0.76 | 0.84 / 0.85 [1132, 0.83–0.87] |
-| RTAB-Map (visual odometry) · RGB-D | 0.84 / 0.85 | 0.87 / 0.88 | 0.90 / 0.97 | 0.70 / 0.74 | 0.83 / 0.85 [1132, 0.83–0.87] |
-| RTAB-Map (visual odometry) · stereo | 0.83 / 0.85 | 0.86 / 0.88 | 0.85 / 0.95 | 0.67 / 0.70 | 0.82 / 0.84 [1132, 0.82–0.86] |
-| RTAB-Map (visual-inertial odometry) · RGB-D ⁽ⁱ⁾ | 0.84 / 0.85 | 0.86 / 0.88 | 0.95 / 0.97 | 0.70 / 0.74 | 0.83 / 0.85 [1132, 0.83–0.87] |
-| RTAB-Map (visual-inertial odometry) · stereo ⁽ⁱ⁾ | 0.84 / 0.85 | 0.87 / 0.87 | 0.85 / 0.95 | 0.69 / 0.72 | 0.83 / 0.84 [1132, 0.82–0.86] |
-| MASt3R-SLAM · mono | 0.12 / 0.14 (3/21 ✗) | 0.29 / 0.31 (2/21 ✗) | 0.54 / 0.92 | 0.49 / 0.53 | 0.31 / 0.38 [319, 0.33–0.43] (5/76 ✗) |
-| VGGT-SLAM 2.0 · mono | 0.26 / 0.41 | 0.05 / 0.11 | 0.00 / 0.00 | 0.34 / 0.45 | 0.18 / 0.28 [981, 0.25–0.31] |
-| LingBot-Map · mono | 0.72 / 0.73 | 0.67 / 0.90 | 1.00 / 1.00 | 0.71 / 0.84 | 0.74 / 0.84 [319, 0.80–0.88] |
-| AMB3R-SLAM · mono | 0.10 / 0.20 | 0.55 / 0.59 | 0.33 / 0.33 | 0.37 / 0.40 | 0.34 / 0.39 [319, 0.34–0.44] |
-| AMB3R-SLAM · stereo | 0.10 / 0.20 | 0.57 / 0.60 | 0.33 / 0.33 | 0.39 / 0.40 | 0.34 / 0.39 [319, 0.34–0.45] |
-| AMB3R-SLAM · RGB-D | 0.10 / 0.20 | 0.57 / 0.60 | 0.33 / 0.33 | 0.39 / 0.40 | 0.34 / 0.39 [319, 0.34–0.45] |
-
-## Earlier results (other protocols)
-
-Results obtained before this protocol existed, with other splits, trial lengths, odometry or code versions. They are listed for reference and are not comparable cell by cell with the benchmark tables.
-
-### CROSS paper (NeurIPS 2026), Table 1: cross-sequence relocalization success
-
-OpenLORIS Corridor (OLS) and ROVER Campus, every map/test pair, 200-frame trials at the recorded frame rate, r_D = 2 m / 5 m. CROSS = the paper's RGB-D (PnP) system before the 2026-09 core upgrades.
-
-| system | RS OLS | RS ROVER | RS all |
-|---|---|---|---|
-| ORB-SLAM3 (RGB-D) | 0.032 | 0.005 | 0.013 |
-| RTAB-Map | 0.292 | 0.158 | 0.198 |
-| MASt3R-SLAM | 0.173 | 0.014 | 0.062 |
-| CROSS (paper) | 0.353 | 0.397 | 0.384 |
-
-### SimChange v1: relocalization success (2 m), mean over each scene's change variants
-
-SimChange v1 renders (superseded by v2: v1 Lone Monk has 23°/frame turns in place), 100-frame trials (40 on archiviz / classroom), code of 2026-09-10 (before the loop-closure audit). HSSD scenes: the 30-variant rearrangement set. CROSS PnP (GT depth) corresponds to the RGB-D setup.
-
-| system | archiviz | classroom | HSSD house | HSSD restaurant | Lone Monk |
-|---|---|---|---|---|---|
-| CROSS stereo (b = 0.3 m) | 0.99 | 0.98 | 0.95 | 0.94 | 0.94 |
-| CROSS RGB-D (PnP, GT depth) | 0.88 | 0.93 | 0.84 | 0.86 | 0.73 |
-| CROSS PnP on SGBM stereo depth | 0.92 | 0.93 | 0.81 | 0.74 | 0.79 |
-| ORB-SLAM3 stereo | 0.00 | 0.45 | 0.10 | 0.04 | 0.00 |
-| RTAB-Map RGB-D (GT depth) | 0.86 | 0.94 | 0.79 | 0.79 | 0.40 |
-| RTAB-Map stereo | 0.87 | 0.91 | 0.78 | 0.79 | 0.06 |
-| MASt3R-SLAM mono | 0.47 | 0.64 | 0.07 | 0.00 | 0.21 |
-
-### Real data with the earlier harness (2026-09-30, before this protocol)
-
-OpenLORIS office / home / cafe only (map = X1-1, queries = the other sessions), 100-frame trials with stride 50, wheel odometry; map ATE of the map session. The CROSS stereo mode ran monocular there (D435i colour, scale from odometry), not on the T265 stereo pair. TUM RGB-D and KITTI used simulated odometry (SNR 10). CROSS only; no baselines were run on these datasets.
-
-| system | OpenLORIS home ATE / RS | office ATE / RS | cafe ATE / RS | TUM fr1_room / fr2_desk / fr3_loh ATE | TUM fr2_desk → with_person RS | KITTI 00 / 05 / 06 / 07 ATE |
-|---|---|---|---|---|---|---|
-| CROSS RGB-D (PnP) | 0.131 m / 0.83 | 0.044 m / 0.33 | 0.217 m / 0.65 | 0.027 / 0.035 / 0.023 m | 0.96 | – |
-| CROSS stereo mode, monocular | 0.122 m / 0.85 | 0.052 m / 0.71 | 0.166 m / 0.82 | – | – | 7.66 / 6.51 / 2.33 / 0.72 m (stereo) |

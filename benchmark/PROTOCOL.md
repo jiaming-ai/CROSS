@@ -27,7 +27,7 @@ one ground-truth frame, which T2 and T3 need.
 | [OpenLORIS-Scene](https://lifelong-robotic-vision.github.io/dataset/scene.html) | indoor, wheeled robot; office, corridor, home, cafe, market | RGB-D (D435i colour + aligned depth), stereo (T265 fisheye pair, rectified), mono (D435i colour) | robot wheel odometry | motion capture (office), 2D LiDAR SLAM (others) | all 22 sequences | office1-1 → 1-2…1-7; corridor1-1 → 1-2…1-5; home1-1 → 1-2…1-5; cafe1-1 → 1-2; market1-1 → 1-2, 1-3 (17 queries) |
 | [ROVER](https://iis-esslingen.github.io/rover/) campus_large | outdoor, ground robot, multi-season | RGB-D (D435i), stereo (T265, rectified), mono (D435i colour) | see §3 | total station (mm) | all 8 recordings | day (2024-09-25) → summer, autumn, winter, spring, dusk, night, night-light (7 queries) |
 | [SimChange](https://github.com/jiaming-ai/SimChange) v3 (in the overall scores since 2026-10-25) | indoor (HSSD house, restaurant, lab corridor) | rendered RGB-D, stereo (0.3 m), mono, through a camera model (sensor noise, blur, exposure) | ground truth + SNR 10 noise (seeded) | exact | – | map → lighting (sun, overcast, low sun, dusk, night with 100 / 50 / 25 % of the lamps on), objects changed until a given share of every map view's image features differs, rearrangement, route deviation, reverse, combinations (14-15 queries per scene) |
-| [SimChange](https://github.com/jiaming-ai/SimChange) v2 (in the overall scores until 2026-10-25) | indoor (HSSD house, restaurant, classroom, Lone Monk) | rendered RGB-D, stereo (0.1/0.3/0.5 m), mono | ground truth + SNR 10 noise (seeded) | exact | – | map → all change variants of the scene (lighting, rearrangement, viewpoint, reverse, combinations) |
+| [SimChange](https://github.com/jiaming-ai/SimChange) v2 (replaced by v3 on 2026-10-25; no longer in the tables) | indoor (HSSD house, restaurant, classroom, Lone Monk) | rendered RGB-D, stereo (0.1/0.3/0.5 m), mono | ground truth + SNR 10 noise (seeded) | exact | – | map → all change variants of the scene (lighting, rearrangement, viewpoint, reverse, combinations) |
 
 Notes.
 - **RGB-D outdoors.** No real outdoor dataset has usable active depth in sunlight. ROVER's D435i depth is used as
@@ -272,8 +272,7 @@ keyframes. Monocular systems are aligned with Sim(3) on the map session, so thei
   of the 2026-10 results, when every trial re-ran the whole map session). A run that crashes (out of memory) or times out
   is reported as failed and re-run; it is not scored as a relocalization failure. Until 2026-11-27 the tables held
   MASt3R-SLAM, VGGT-SLAM 2.0 and AMB3R-SLAM runs of the map session followed by the trial in one stream (their runners'
-  `--protocol stream`), which glues the query to the end of the map session and keeps its live state; the SimChange v2
-  tables, no longer part of the overall scores, still hold those runs.
+  `--protocol stream`), which glues the query to the end of the map session and keeps its live state.
 
 ## 5. Systems
 
@@ -353,8 +352,8 @@ python benchmark/collect.py $BENCH_RESULTS && python benchmark/make_tables.py &&
 
 Every run records the code version it ran (`commit`: the `COMMIT` file of a copied code snapshot, which should hold
 the commit hash, else `git rev-parse --short HEAD`, with `+dirty` for uncommitted changes). `collect.py` keeps every
-run in `results/history.json` (`--backfill-git` rebuilds it from the committed versions of `results.json`), and the
-page's History tab shows the tables once per code version, so a regression can be traced to the commit that made it.
+run in `results/history.json` (`--backfill-git` rebuilds it from the committed versions of `results.json`), so a
+regression can be traced to the commit that made it; the tables and the page show the latest results only.
 
 A new system is added by writing a runner that produces the same `result.json` (`benchmark/eval/`), plus a row in
 `benchmark/configs/systems.yaml`.

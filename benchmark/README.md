@@ -6,7 +6,7 @@ A fixed evaluation protocol for CROSS and for SLAM systems compared with it. It 
 - **T2 multi-session localization.** A later session is localized in a stored map.
 - **T3 relocalization success.** The CROSS paper's metric.
 
-The datasets are KITTI, OpenLORIS-Scene, ROVER and SimChange (v3 in the overall scores since 2026-10-25; the v2 tables are kept), each with RGB-D, stereo and monocular setups.
+The datasets are KITTI, OpenLORIS-Scene, ROVER and SimChange (v3, which replaced v2 on 2026-10-25), each with RGB-D, stereo and monocular setups.
 
 - [PROTOCOL.md](PROTOCOL.md): datasets, splits, setups, odometry, metrics and run rules.
 - [RESULTS.md](RESULTS.md): result tables, generated from `results/results.json`.
@@ -30,10 +30,10 @@ The datasets are KITTI, OpenLORIS-Scene, ROVER and SimChange (v3 in the overall 
 | `eval/metrics.py` | ATE, completeness, localization recall, Wilson intervals |
 | `xcam_summary.py` | tables of the cross-camera dataset `xcam_simchange` (map with one camera, query / extend the map with another): T2 / T3 per map and query camera, split into the first session's and the extension-only area, and the extension sessions' scores |
 | `make_dataset_assets.py`, `configs/dataset_samples.yaml` | representative images of the Datasets tab: the same place across the sessions of a scene (`site/assets/datasets/`, `results/dataset_samples.json`); run where the prepared data is |
-| `collect.py`, `make_tables.py`, `build_site.py` | merge results, write RESULTS.md, write the page data: `site/data.js` (tables, loaded with the page), `site/runs/<track>_<dataset>_<scene>.js` (the plotted runs, loaded when a cell or plot needs them), `site/failures.js` and `site/history.js` (their tabs) |
+| `collect.py`, `make_tables.py`, `build_site.py` | merge results, write RESULTS.md, write the page data: `site/data.js` (tables, loaded with the page), `site/runs/<track>_<dataset>_<scene>.js` (the plotted runs, loaded when a cell or plot needs them), `site/failures.js` (its tab) |
 | `failure_stats.py`, `failure_analysis.py` | Failure cases tab: features of every T3 trial from the data (motion, viewpoint, image statistics, SIFT matchability against the map; run where the data is, `results/failure_trials.json`), and the cause analysis (`results/failure_analysis.json`) |
 | `make_failure_assets.py`, `configs/failure_cases.yaml` | the tab's cases and text: per case a video (`site/assets/failures/`) and every system's per-frame pose from the stored runs (`results/failure_cases.json`; CROSS T3 needs `run.py --keep-rows`) |
-| `results/` | merged results (`results.json`: the metrics of the newest run of every cell), every run of every code version (`history.json`), and earlier results obtained with other protocols (`legacy.*`) |
+| `results/` | merged results (`results.json`: the metrics of the newest run of every cell), and every run of every code version (`history.json`) |
 | `results_io.py`, `results/frames.json` | the per-frame data the page plots (trajectories, error curves) is not in git: `results/frames/<track>/<dataset>/<scene>.json.gz`, published in the dataset [Jamie-nus/CROSS-benchmark-runs](https://huggingface.co/datasets/Jamie-nus/CROSS-benchmark-runs); `frames.json` pins its revision and file hashes, and `build_site.py` downloads it when missing. `results_io.py push` uploads a new version (needs a write token) |
 | `publish_page.sh` | builds the page and copies `site/` into the `gh-pages` branch (`--push` to publish; `site/runs/` is built, not committed) |
 

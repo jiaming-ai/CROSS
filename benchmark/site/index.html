@@ -180,13 +180,13 @@ const $ = (t, a = {}, ...kids) => { const e = document.createElement(t); for (co
   for (const k of kids) e.append(k instanceof Node ? k : document.createTextNode(k ?? "")); return e; };
 const SVGNS = "http://www.w3.org/2000/svg";
 const s$ = (t, a = {}) => { const e = document.createElementNS(SVGNS, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
-const DS = {all: "All datasets (overall)", kitti: "KITTI", openloris: "OpenLORIS-Scene", rover: "ROVER campus_large", simchange_v3: "SimChange v3", simchange: "SimChange v2"};
+const DS = {all: "All datasets (overall)", kitti: "KITTI", openloris: "OpenLORIS-Scene", rover: "ROVER campus_large", simchange_v3: "SimChange v3"};
 const TRACK = {t1: "T1 · mapping accuracy", t2: "T2 · multi-session localization", t3: "T3 · relocalization success"};
-const state = {tab: "summary", ds: {t1: "openloris", t2: "openloris", t3: "all"}, sel: null, hl: true, hist: {track: "t1", ds: "kitti", sys: null}};
+const state = {tab: "summary", ds: {t1: "openloris", t2: "openloris", t3: "all"}, sel: null, hl: true};
 const tip = document.getElementById("tip");
 // ---------------------------------------------------------------- data loaded later (benchmark/build_site.py): the runs of one
-// track · dataset · scene (runs/<chunk>.js) when a cell, plot or tab needs them, and the Failure cases / History tabs'
-// data (failures.js, history.js); <script> tags, so the page also works from file://
+// track · dataset · scene (runs/<chunk>.js) when a cell, plot or tab needs them, and the Failure cases tab's
+// data (failures.js); <script> tags, so the page also works from file://
 const RUNS = {}, LOADING = {};
 const decodePath = a => { const out = []; let x = 0, y = 0;            // centimetre steps (build_site.path_cm) -> [[x, y], ...] m
   for (let i = 0; i + 1 < a.length; i += 2) { x += a[i]; y += a[i + 1]; out.push([x / 100, y / 100]); } return out; };
@@ -216,13 +216,13 @@ document.getElementById("meta").append($("br"), $("span", {class: "note"},
   `Generated ${B.generated || "–"} from commit ${B.commit || "–"}, seed ${B.seed ?? 0}; ${B.n_runs ?? 0} runs.`));
 
 const TABS = [["summary", "Summary"], ["metrics", "Metrics"], ["data", "Datasets"], ["t1", "T1 Mapping"], ["t2", "T2 Multi-session"],
-              ["t3", "T3 Relocalization"], ["viz", "Trajectories"], ["fail", "Failure cases"], ["hist", "History"], ["legacy", "Earlier results"]];
+              ["t3", "T3 Relocalization"], ["viz", "Trajectories"], ["fail", "Failure cases"]];
 const tabs = document.getElementById("tabs");
 for (const [k, lab] of TABS) tabs.append($("button", {role: "tab", "aria-selected": String(state.tab === k), onclick: () => { state.tab = k; state.sel = null; render(); }}, lab));
 
 // ---------------------------------------------------------------- method filter: sensor setup, local motion input, CROSS /
 // baselines and a search over the method names; applies to every table, plot and legend that lists methods
-const FILTER_TABS = ["summary", "t1", "t2", "t3", "viz", "hist"];
+const FILTER_TABS = ["summary", "t1", "t2", "t3", "viz"];
 const FILTER_GROUPS = [
   ["setup", "Sensor", [["rgbd", "RGB-D"], ["stereo", "stereo"], ["mono", "mono"]]],
   ["motion", "Local motion", [["odom", "wheel / INS odometry"], ["vio", "Basalt VIO odometry"], ["imu", "IMU"], ["none", "camera only"]]],
@@ -285,8 +285,6 @@ let render = function () {
   if (state.tab === "metrics") return renderMetrics(v);
   if (state.tab === "data") return renderData(v);
   if (state.tab === "viz") return renderViz(v);
-  if (state.tab === "legacy") return renderLegacy(v);
-  if (state.tab === "hist") return renderHistory(v);
   renderTrack(v, state.tab);
 };
 
@@ -818,17 +816,17 @@ function renderMetrics(v) {
          "CROSS rows kept from earlier runs, whose configuration has not changed since: stereo DPVO, stereo + IMU, VGGT + DPVO, DA3 mono + DPVO and RGB-D PnP + wheel (T1 from the config-confirmation benchmark of 2026-10-11/12, T2 / T3 from the placement benchmark of 2026-10-14/15, code 540303f; on the development split the release code repeated stereo + IMU and RGB-D PnP + wheel bit for bit; the DPVO modes are not deterministic).",
          "Basalt rows on OpenLORIS (no Basalt file there): the wheel row's cells, as before.",
          "mono + IMU depends on the machine it runs on: the same code repeats exactly on one machine but not on another. Its ROVER map session scores 2.43, 2.77 and 3.18 m ATE on three H20s, and relocalization follows the map: with the 2.43 m map ROVER T3 RS@3 / 5 m is 0.87 / 0.91 and T2 LR@3 / 5 m 0.77 / 0.91, with the 3.18 m map these tables hold (the benchmark run) 0.69 / 0.79 and 0.56 / 0.89. KITTI 07: 1.31 vs 2.32 m. The other modes repeat across machines to the millimetre.",
-         "Baselines: ORB-SLAM3 and RTAB-Map (external / visual / visual-inertial odometry): the 2026-10-01 to 10-07 runs re-scored with the 2026-10-07 rules from their stored files (benchmark/run.py --reeval). RTAB-Map + Basalt: re-run 2026-10-20 on the 4-level Basalt files. LingBot-Map (added 2026-10-20): no relocalization step that could link a query frame to the map, so every query pose counts and its T2 / T3 are upper bounds. MASt3R-SLAM, VGGT-SLAM 2.0 and AMB3R-SLAM: run from a saved map since 2026-11-27 (section below). The History tab lists every code version.")),
+         "Baselines: ORB-SLAM3 and RTAB-Map (external / visual / visual-inertial odometry): the 2026-10-01 to 10-07 runs re-scored with the 2026-10-07 rules from their stored files (benchmark/run.py --reeval). RTAB-Map + Basalt: re-run 2026-10-20 on the 4-level Basalt files. LingBot-Map (added 2026-10-20): no relocalization step that could link a query frame to the map, so every query pose counts and its T2 / T3 are upper bounds. MASt3R-SLAM, VGGT-SLAM 2.0 and AMB3R-SLAM: run from a saved map since 2026-11-27 (section below).")),
     sec("SimChange v3 (2026-10-25)",
-      ul("SimChange v3 replaced SimChange v2 in the summary and in the overall scores (the mean over OpenLORIS, ROVER and SimChange v3); the v2 tables stay in the dataset menus.",
-         "v3 re-renders the HSSD house and restaurant with a camera model (sensor noise, blur, exposure) and physical lighting (sun, overcast, low sun, dusk, night with 100 / 50 / 25 % of the lamps on), changes objects until a given share of every map view's image features differs (objfeat_<percent>), deviates from the route (wander) or drives it in reverse, and adds a lab corridor scene: 43 query sessions in three scenes. Classroom and Lone Monk have no v3 lighting yet and stay in v2.",
+      ul("SimChange v3 replaced SimChange v2 in the benchmark: the overall scores are the mean over OpenLORIS, ROVER and SimChange v3.",
+         "v3 re-renders the HSSD house and restaurant with a camera model (sensor noise, blur, exposure) and physical lighting (sun, overcast, low sun, dusk, night with 100 / 50 / 25 % of the lamps on), changes objects until a given share of every map view's image features differs (objfeat_<percent>), deviates from the route (wander) or drives it in reverse, and adds a lab corridor scene: 43 query sessions in three scenes. The v2 scenes classroom and Lone Monk have no v3 lighting yet and are not part of v3.",
          "Every v3 row ran on the same code (e3e4a2c: master d8c459f plus the simchange_v3 dataset entry), 2026-10-23 to 25; the MASt3R-SLAM, VGGT-SLAM 2.0 and AMB3R-SLAM rows were re-run from a saved map on 2026-11-25/26 (next section).")),
     sec("Learned-geometry SLAM baselines from a saved map (2026-11-27)",
       ul("MASt3R-SLAM, VGGT-SLAM 2.0 and AMB3R-SLAM cannot save a map. Until 2026-11-27 they ran the map session followed by the query (or the trial) in one image stream, which glued the query to the end of the map session: its first frames were reconstructed together with the map's last ones and continued the map's track. They now run like the systems that load a map: every query session and every trial starts from the state the map session ends with, as a new session without a pose, and a query pose counts once the system's own loop closure or relocalization links the query to the map. VGGT-SLAM 2.0 restores the solver state saved after the map run and AMB3R-SLAM its stored map; MASt3R-SLAM, which cannot write its map to a file, keeps the state in memory and starts every trial in relocalization mode, as after a tracking loss.",
-         "Settings: VGGT-SLAM 2.0 with its default submap size (16 frames; the earlier runs used 32), MASt3R-SLAM with its evaluation configuration (eval_calib.yaml: synchronous back end, every second frame), AMB3R-SLAM unchanged. Their T2 and T3 cells and the T1 cells of MASt3R-SLAM and VGGT-SLAM 2.0 were re-run on 2026-11-25/26 (L20, A100 and RTX A5000 GPUs); the T1 cells of AMB3R-SLAM are its earlier map-only runs, which the protocol does not change. The SimChange v2 tables, no longer part of the overall scores, keep the earlier single-stream runs of the three systems.",
+         "Settings: VGGT-SLAM 2.0 with its default submap size (16 frames; the earlier runs used 32), MASt3R-SLAM with its evaluation configuration (eval_calib.yaml: synchronous back end, every second frame), AMB3R-SLAM unchanged. Their T2 and T3 cells and the T1 cells of MASt3R-SLAM and VGGT-SLAM 2.0 were re-run on 2026-11-25/26 (L20, A100 and RTX A5000 GPUs); the T1 cells of AMB3R-SLAM are its earlier map-only runs, which the protocol does not change.",
          "From the saved map, the overall RS at the larger threshold rises from 0.10 to 0.30 (MASt3R-SLAM), from 0.14 to 0.41 (VGGT-SLAM 2.0) and from 0.18 to 0.38 (AMB3R-SLAM mono), and the overall LR from 0.06 to 0.16, 0.15 to 0.32 and 0.40 to 0.50.",
          "Failed cells are limits of the systems. MASt3R-SLAM holds at most 512 keyframes, so its ROVER map (and with it every ROVER query), six of the eight ROVER T1 sessions, KITTI 05 and the T2 of the 14 SimChange v3 restaurant queries (map and query together) fail. VGGT-SLAM 2.0 crashes while writing its poses in OpenLORIS market1-3 (T1 and T2), the same on two GPU models.")),
-    sec("Small scenes", "In small rooms (OpenLORIS office spans about 4 m, SimChange classroom about 6 m) even the 1 m threshold is a large fraction of the room; read those cells with the scene size in mind (Datasets tab)."));
+    sec("Small scenes", "In small rooms (OpenLORIS office spans about 4 m) even the 1 m threshold is a large fraction of the room; read those cells with the scene size in mind (Datasets tab)."));
 }
 
 // ---------------------------------------------------------------- dataset samples: what each dataset looks like and what changes between sessions
@@ -901,7 +899,7 @@ const DSCENE = (d, sc) => ({hssd_house: "HSSD house", hssd_restaurant: "HSSD res
 function renderData(v) {
   const S = B.datastats || {}, SP = B.splits || {};
   v.append($("p", {class: "note"}, "Representative images of every dataset, then the sessions per scene, as prepared (10 Hz). Frames and path length of each session; T3 trials = number of 100-frame trials (stride 50) of a query session. Rows marked 'not prepared yet' are still downloading or converting."));
-  for (const d of ["kitti", "openloris", "rover", "simchange_v3", "simchange"]) {
+  for (const d of ["kitti", "openloris", "rover", "simchange_v3"]) {
     if (!SP[d]) continue;
     const card = $("div", {class: "card"}, $("h3", {}, DS[d] || d), renderSamples(d) || "");
     const t = $("table"); t.append($("thead", {}, $("tr", {}, ...["scene", "sessions", "map session", "query sessions", "query frames", "T3 trials", "thresholds"].map(h => $("th", {}, h)))));
@@ -1139,59 +1137,6 @@ function rsHeatmap(d, s, runs, keys, thr) {
   return $("div", {}, t, scale);
 }
 
-// ---------------------------------------------------------------- history: the tables per code version (commit)
-function renderHistory(v) {
-  if (B.history === undefined) { later(v, load("history.js"), () => renderHistory(v)); return; }
-  const H = B.history;
-  if (!H || !H.tables || !Object.keys(H.tables).length) { v.append($("div", {class: "empty"}, "No history yet.")); return; }
-  const hs = state.hist, tracks = Object.keys(H.tables);
-  if (!tracks.includes(hs.track)) hs.track = tracks[0];
-  const dss = Object.keys(H.tables[hs.track]);
-  if (!dss.includes(hs.ds)) hs.ds = dss.includes("kitti") ? "kitti" : dss[0];
-  const m = H.tables[hs.track][hs.ds];
-  const methods = [...new Map(m.rows.filter(r => visible(r.system, r.setup, r.label)).map(r => [r.system + "|" + r.setup, r.label])).entries()];
-  if (!methods.length) { v.append(filterEmpty()); return; }
-  if (hs.sys !== "*" && !methods.some(([k]) => k === hs.sys))
-    hs.sys = (methods.find(([k]) => k.startsWith("cross_stereo|")) || methods.find(([k]) => k.startsWith("cross")) || methods[0] || ["*"])[0];
-  const pick = (label, opts, cur, set) => $("select", {"aria-label": label, onchange: e => { set(e.target.value); render(); }},
-    ...opts.map(([val, txt]) => { const o = $("option", {value: val}, txt); if (val === cur) o.selected = true; return o; }));
-  v.append($("div", {class: "bar"},
-    $("span", {}, "Track"), pick("track", tracks.map(t => [t, TRACK[t] || t]), hs.track, x => { hs.track = x; }),
-    $("span", {}, "Dataset"), pick("dataset", dss.map(d => [d, DS[d] || d]), hs.ds, x => { hs.ds = x; }),
-    $("span", {}, "Method"), pick("method", [["*", "all methods"], ...methods], hs.sys, x => { hs.sys = x; })));
-  v.append($("p", {class: "note"}, "One row per code version that ran the method on this dataset: the commit the runs recorded " +
-    "(\u201cunrecorded\u201d: runs from before commits were recorded), with the aggregation of the T1\u2013T3 tabs; \u00b7 = not run with that version. " +
-    "\u2605 marks the version shown in the T1\u2013T3 tabs. Shading ranks the rows per column. Versions are comparable on the same data only: " +
-    "the KITTI odometry was rebuilt on 2026-10-02 (level-frame dead reckoning) and the ROVER ground truth made right-handed on 2026-10-02 (bf530bf); " +
-    "the tooltip of a version gives its run dates."));
-  const rows = m.rows.filter(r => (hs.sys === "*" || r.system + "|" + r.setup === hs.sys) && visible(r.system, r.setup, r.label))
-    .sort((a, b) => (a.label === b.label ? 0 : hs.sys === "*" ? a.label.localeCompare(b.label) : 0) ||
-                    (H.commits[b.commit]?.date || "").localeCompare(H.commits[a.commit]?.date || ""));
-  const t = $("table");
-  t.append($("thead", {}, $("tr", {}, $("th", {}, (hs.sys === "*" ? "method \u00b7 " : "") + "code version"), ...m.cols.map(c => $("th", {}, c)))));
-  const tb = $("tbody");
-  for (const r of rows) {
-    const ci = H.commits[r.commit] || {};
-    const tags = (ci.tags || []).length ? ` [${ci.tags.join(", ")}]` : "";
-    const tipText = `${r.commit}${tags} \u00b7 committed ${ci.date || "\u2013"}\n${ci.subject || ""}\nruns ${ci.first || "\u2013"} \u2013 ${ci.last || "\u2013"} (${ci.runs || 0} runs of this version)`;
-    const lab = $("td", {class: "lab", title: tipText}, hs.sys === "*" ? r.label + " \u00b7 " : "", $("code", {}, r.commit.length > 12 ? r.commit.slice(0, 12) + "\u2026" : r.commit),
-      r.current ? " \u2605" : "", " ", $("span", {class: "note"}, (ci.date || "").slice(0, 10) + tags));
-    const tr = $("tr", {class: r.system.startsWith("cross") ? "cross" : ""}, lab);
-    for (const x of r.cells) tr.append($("td", {class: x === "\u00b7" || x === "" ? "dim" : ""}, x || "n/a"));
-    tb.append(tr);
-  }
-  t.append(tb);
-  rankColumns(tb, () => hs.track === "t1");
-  v.append($("div", {class: "card"}, $("div", {class: "scroll"}, t), rankNote()));
-}
-
-// ---------------------------------------------------------------- earlier results (different protocol)
-function renderLegacy(v) {
-  const L = B.legacy;
-  if (!L) { v.append($("div", {class: "empty"}, "No earlier results.")); return; }
-  v.append($("p", {class: "note"}, L.note || ""));
-  for (const s of L.sections || []) v.append($("div", {class: "card"}, $("h3", {}, s.title), $("p", {class: "note"}, s.note || ""), mdTable(s.table)));
-}
 function fromHash() { const h = decodeURIComponent(location.hash.slice(1)).split(":");
   if (h[0] && TABS.some(t => t[0] === h[0])) { state.tab = h[0];
     if (["t1", "t2", "t3"].includes(h[0]) && h[1]) { state.ds[h[0]] = h[1]; state.sel = h.length >= 4 ? {r: +h[2], c: +h[3]} : null; } } }
