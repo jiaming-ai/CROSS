@@ -272,7 +272,8 @@ keyframes. Monocular systems are aligned with Sim(3) on the map session, so thei
   of the 2026-10 results, when every trial re-ran the whole map session). A run that crashes (out of memory) or times out
   is reported as failed and re-run; it is not scored as a relocalization failure. Until 2026-11-27 the tables held
   MASt3R-SLAM, VGGT-SLAM 2.0 and AMB3R-SLAM runs of the map session followed by the trial in one stream (their runners'
-  `--protocol stream`), which glues the query to the end of the map session and keeps its live state.
+  `--protocol stream`), which glues the query to the end of the map session and keeps its live state; the SimChange v2
+  tables, no longer part of the overall scores, still hold those runs.
 
 ## 5. Systems
 
