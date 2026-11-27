@@ -45,7 +45,8 @@ are written as `null`.
 | `fps` | processing rate of the query session |
 | `area_split`, `map_key` | cross-camera datasets: recalls in the first session's area and in the extension's, and the map's key |
 | `err_curve` | downsampled per-frame error, `-1` where the system gave no estimate |
-| `concat` | the system ran the map and query sessions as one stream (no map persistence) |
+| `concat` | a system without map persistence ran the query after its own run of the map session (see `protocol`) |
+| `protocol` | how such a query met the map, as its runner reports it: `session` (a new session without a pose from the state the map session ends with; MASt3R-SLAM, VGGT-SLAM 2.0 and AMB3R-SLAM since 2026-11-27) or `stream` (map and query in one image stream); absent when the runner reports none (LingBot-Map continues the map session's stream) |
 
 ## T3: relocalization success (`map`, `query`)
 
