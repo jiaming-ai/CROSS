@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- apply the saved theme (or ?theme=dark|light) before first paint -->
+  <script>document.documentElement.classList.add('js');try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('cross-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <title>CROSS Capture: Record Walks on iPhone for CROSS Maps</title>
+  <meta name="description" content="CROSS Capture is an iPhone app that records camera frames, the ARKit trajectory, LiDAR depth and GPS while you walk, for building and relocalizing in CROSS maps.">
+  <link rel="canonical" href="https://jiaming.im/CROSS/app/">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CROSS">
+  <meta property="og:title" content="CROSS Capture: record a walk on your iPhone, map it with CROSS">
+  <meta property="og:description" content="An iPhone app that records camera frames, the ARKit trajectory, LiDAR depth and GPS, for mapping and relocalization with CROSS.">
+  <meta property="og:url" content="https://jiaming.im/CROSS/app/">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200..700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200..700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap"></noscript>
+  <link rel="stylesheet" href="../assets/css/chrome.css">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="../assets/css/app.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "CROSS Capture", "operatingSystem": "iOS", "applicationCategory": "UtilitiesApplication", "url": "https://jiaming.im/CROSS/app/", "description": "An iPhone app that records camera frames, the ARKit trajectory, LiDAR depth and GPS while you walk, for mapping and relocalization with CROSS.", "author": {"@type": "Person", "name": "Jiaming Wang", "url": "https://jiaming.im/"}, "isPartOf": {"@id": "https://jiaming.im/CROSS/#website"}}</script>
+</head>
+<body class="app" id="top">
+<!-- partial:header -->
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="sh" id="site-header">
+  <div class="sh-inner">
+    <a class="sh-brand" href="../" data-key="home" aria-label="CROSS home">CROSS</a>
+    <nav class="sh-nav" aria-label="Main">
+      <a href="../leaderboard/" data-key="leaderboard">Benchmark</a>
+      <a href="../benchmark/" data-key="full-results">Full results</a>
+      <a href="../replays/" data-key="replays">Replays</a>
+      <a href="../docs/" data-key="docs">Docs</a>
+      <a href="../#research" data-key="papers">Papers</a>
+    </nav>
+    <div class="sh-actions">
+      <a class="sh-ext" href="https://arxiv.org/abs/2605.02227" rel="noopener">Paper&nbsp;↗</a>
+      <a class="sh-ext" href="https://github.com/jiaming-ai/CROSS" rel="noopener">Code&nbsp;↗</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark theme">
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+      </button>
+      <button class="sh-menu" type="button" aria-expanded="false" aria-controls="sh-drawer" aria-label="Open menu"></button>
+    </div>
+  </div>
+  <nav class="sh-drawer" id="sh-drawer" aria-label="Main (mobile)" hidden>
+    <a href="../" data-key="home">Home</a>
+    <a href="../leaderboard/" data-key="leaderboard">Benchmark</a>
+    <a href="../benchmark/" data-key="full-results">Full results</a>
+    <a href="../replays/" data-key="replays">Trajectory replays</a>
+    <a href="../docs/" data-key="docs">Documentation</a>
+    <a href="../#research" data-key="papers">Papers</a>
+    <a href="https://arxiv.org/abs/2605.02227" rel="noopener">Paper ↗</a>
+    <a href="https://github.com/jiaming-ai/CROSS" rel="noopener">Code ↗</a>
+  </nav>
+</header>
+<!-- /partial:header -->
+<main id="main">
+  <header aria-labelledby="ap-h1">
+    <div class="sx-head sx-head--top">
+      <h1 class="sx-title" id="ap-h1"><span class="sx-h">CROSS Capture</span><span class="sr-only">: </span><span class="sx-title-aside">The iPhone app for recording walks that CROSS turns into maps</span></h1>
+    </div>
+    <div class="sx-grid ap-intro">
+      <div class="ap-intro-text">
+        <p class="sx-statement">Walk through a place with your iPhone. CROSS Capture records <strong>what the camera sees and
+          where the phone was</strong>, so CROSS can <strong>build a map</strong> of the place and
+          <strong>relocalize</strong> in it on a later visit.</p>
+        <div class="btn-row">
+          <span class="btn btn-primary" aria-disabled="true">App Store: coming soon</span>
+          <a class="btn" href="../docs/">CROSS documentation</a>
+        </div>
+      </div>
+      <div class="ap-intro-side">
+        <ul class="ap-facts" aria-label="About the app">
+          <li><span>Platform</span><span>iPhone with iOS and ARKit; LiDAR depth on iPhone Pro models</span></li>
+          <li><span>Records</span><span>camera frames, ARKit trajectory, LiDAR depth, GPS</span></li>
+          <li><span>Your data</span><span>stays on your phone unless you export it or upload it to a server you choose</span></li>
+          <li><span>Account</span><span>none; no ads, no analytics, no tracking</span></li>
+          <li><span>Developer</span><span>Jiaming Wang</span></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <section aria-labelledby="ap-rec">
+    <div class="sx-head"><h2 class="sx-h" id="ap-rec">What it records</h2></div>
+    <div class="sx-grid ap-sec">
+      <div class="ap-cols">
+        <div class="ap-item"><span class="n">01</span><h3>Camera frames</h3>
+          <p>Images from the iPhone's camera along the walk. CROSS uses them to recognize the place and to estimate where
+            the phone is in the map.</p></div>
+        <div class="ap-item"><span class="n">02</span><h3>Trajectory</h3>
+          <p>The phone's position and orientation for every frame, from ARKit's visual-inertial tracking. CROSS uses it as
+            odometry between frames.</p></div>
+        <div class="ap-item"><span class="n">03</span><h3>LiDAR depth</h3>
+          <p>Depth maps from the LiDAR scanner on iPhone Pro models, which give the map its metric scale and geometry.</p></div>
+        <div class="ap-item"><span class="n">04</span><h3>GPS location</h3>
+          <p>Latitude and longitude from the phone's location services, to place a recording on the globe and to tie
+            outdoor sessions together.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="ap-how">
+    <div class="sx-head"><h2 class="sx-h" id="ap-how">How it works</h2></div>
+    <div class="sx-grid ap-sec">
+      <div class="ap-cols">
+        <div class="ap-item"><span class="n">01</span><h3>Record</h3>
+          <p>Start a recording and walk the route at a normal pace. Turn through corners and revisit places you have
+            seen: loops help the map close.</p></div>
+        <div class="ap-item"><span class="n">02</span><h3>Keep or send</h3>
+          <p>The recording is saved on the phone. Export it through the share sheet (Files, AirDrop), or upload it to a
+            server you set in the app.</p></div>
+        <div class="ap-item"><span class="n">03</span><h3>Map with CROSS</h3>
+          <p>Run CROSS on the recording to build a map. The ARKit trajectory serves as the odometry
+            (<span class="ap-code">mono_wheel</span> mode with the VIO overlay; see the <a class="sx-link" href="../docs/#modes">sensor modes</a>).</p></div>
+        <div class="ap-item"><span class="n">04</span><h3>Come back</h3>
+          <p>Record the same place another day, at night or after things moved. CROSS relocalizes the new session in
+            the stored map and extends it.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sx-band sx-band--yellow" aria-labelledby="ap-priv">
+    <h2 class="sr-only" id="ap-priv">Privacy at a glance</h2>
+    <div class="sx-grid ap-band">
+      <p class="sx-statement sx-statement--md">Recordings belong to you. They <strong>stay on your iPhone</strong> until you
+        export them or upload them to a server <strong>you</strong> choose. The app has no account, no advertising, no
+        analytics and no tracking.</p>
+      <ul class="ap-facts" aria-label="Privacy facts">
+        <li><span>Camera</span><span>only while you record</span></li>
+        <li><span>Location</span><span>only while the app is in use</span></li>
+        <li><span>Delete</span><span>a recording in the app, or the app</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="ap-more">
+    <div class="sx-head"><h2 class="sx-h" id="ap-more">Support and legal</h2></div>
+    <div class="sx-grid ap-sec">
+      <div class="ap-links">
+        <a href="mailto:jiaming.wang@me.com?subject=CROSS%20Capture"><span class="t">Support</span>
+          <span class="d">Questions, bug reports and feature requests: jiaming.wang@me.com. Issues with CROSS itself can also
+            go to <span class="nowrap">GitHub</span>.</span></a>
+        <a href="terms/"><span class="t">Terms of Use</span>
+          <span class="d">The terms for using CROSS Capture: your recordings, recording responsibly, safety, warranty.</span></a>
+        <a href="privacy/"><span class="t">Privacy Policy</span>
+          <span class="d">What the app records, where it is stored, when it leaves your phone, and how to delete it.</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+<!-- partial:footer -->
+<footer class="sf">
+  <div class="sf-wrap sf-grid">
+    <div class="sf-about">
+      <a class="sf-brand" href="../">CROSS</a>
+      <p>Visual multi-session mapping, tracking and relocalization for robots. Open source, MIT-licensed code.</p>
+      <p class="sf-org">National University of Singapore</p>
+    </div>
+    <nav class="sf-col" aria-label="Use CROSS">
+      <h2>Use CROSS</h2>
+      <a href="../docs/#install">Install</a>
+      <a href="../docs/#quick-start">Quick start</a>
+      <a href="../docs/#modes">Sensor modes</a>
+      <a href="../docs/#python">Python API</a>
+      <a href="../app/" data-key="app" aria-current="page">iPhone app</a>
+      <a href="https://github.com/jiaming-ai/CROSS" rel="noopener">GitHub ↗</a>
+    </nav>
+    <nav class="sf-col" aria-label="Benchmark">
+      <h2>Benchmark</h2>
+      <a href="../leaderboard/">Leaderboard</a>
+      <a href="../benchmark/">Full results</a>
+      <a href="../replays/">Trajectory replays</a>
+      <a href="https://github.com/jiaming-ai/CROSS/blob/master/benchmark/PROTOCOL.md" rel="noopener">Protocol ↗</a>
+    </nav>
+    <nav class="sf-col" aria-label="Papers">
+      <h2>Papers</h2>
+      <a href="../v1/">CROSS 1 <span class="sf-tag">NeurIPS 2026</span></a>
+      <span class="sf-soon">CROSS 2 <span class="sf-tag">coming soon</span></span>
+      <span class="sf-soon">CROSS 3 <span class="sf-tag">coming soon</span></span>
+      <span class="sf-soon">CROSS Cloud <span class="sf-tag">coming soon</span></span>
+    </nav>
+  </div>
+  <div class="sf-wrap sf-bottom">
+    <p>© 2026 The CROSS authors. Leaderboard and replay numbers come from the published benchmark run (<a href="../benchmark/">full results</a>); paper pages report their paper's results.</p>
+    <a href="#top" class="sf-top">Back to top ↑</a>
+  </div>
+</footer>
+<!-- /partial:footer -->
+<script defer src="../assets/js/site.js"></script>
+</body>
+</html>

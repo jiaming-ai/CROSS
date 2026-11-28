@@ -11,6 +11,7 @@ from the `gh-pages` branch of the code repository.
 | `benchmark/` | the full benchmark results, generated and published by the code repository (`benchmark/publish_page.sh`); never edit it here |
 | `replays/` | animated trajectories from the benchmark: mapping one session, localizing another session in a stored map |
 | `docs/` | documentation: install, quick start, the 14 sensor modes, own data, configuration, Python API, remote sessions |
+| `app/` | CROSS Capture, the iPhone recording app: what it records, how it feeds CROSS, support; `app/terms/` and `app/privacy/` are its Terms of Use and Privacy Policy (the URLs given to the App Store) |
 | `v1/` | CROSS 1, the NeurIPS 2026 paper page (old links to `jiaming.im/CROSS/#<section>` redirect to it) |
 
 Later paper pages (CROSS 2, CROSS 3, CROSS Cloud) go in their own folders (`v2/`, `v3/`, `cloud/`); add them to `PAGES` in

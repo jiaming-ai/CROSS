@@ -34,6 +34,9 @@ PAGES = {
     "replays/index.html": ("replays", "../", "0.7"),
     "docs/index.html": ("docs", "../", "0.9"),
     "v1/index.html": ("papers", "../", "0.8"),
+    "app/index.html": ("app", "../", "0.6"),
+    "app/terms/index.html": ("app", "../../", "0.3"),
+    "app/privacy/index.html": ("app", "../../", "0.3"),
 }
 EXTRA_SITEMAP = [("benchmark/", "0.6")]  # the detailed results page (generated elsewhere, listed here)
 
