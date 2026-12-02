@@ -6,7 +6,7 @@
   <!-- apply the saved theme (or ?theme=dark|light) before first paint -->
   <script>document.documentElement.classList.add('js');try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('cross-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <title>CROSS Capture Privacy Policy</title>
-  <meta name="description" content="What CROSS Capture records, where recordings are stored, when they leave your iPhone, and how to delete them.">
+  <meta name="description" content="What CROSS Capture records (including microphone audio), when data leaves your iPhone in exports and connected live modes, what the lab keeps and for how long, and how to delete recordings.">
   <link rel="canonical" href="https://jiaming.im/CROSS/app/privacy/">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#000000">
@@ -64,24 +64,31 @@
       <ul class="ap-facts">
         <li><span>App</span><span><a class="sx-link" href="../">CROSS Capture</a></span></li>
         <li><span>Developer</span><span>Jiaming Wang</span></li>
-        <li><span>Effective</span><span>28 November 2026</span></li>
-        <li><span>Contact</span><span><a class="sx-link" href="mailto:jiaming.wang@me.com">jiaming.wang@me.com</a></span></li>
+        <li><span>Effective</span><span>2 December 2026</span></li>
+        <li><span>Contact</span><span><a class="sx-link" href="mailto:e0774920@u.nus.edu">e0774920@u.nus.edu</a></span></li>
         <li><span>See also</span><span><a class="sx-link" href="../terms/">Terms of Use</a></span></li>
       </ul>
       <nav aria-label="Sections">
         <ul class="lg-toc">
           <li><a href="#summary">1. Summary</a></li>
-          <li><a href="#records">2. What the app records</a></li>
-          <li><a href="#permissions">3. Permissions</a></li>
-          <li><a href="#storage">4. Where recordings are kept</a></li>
-          <li><a href="#sharing">5. Exporting and uploading</a></li>
-          <li><a href="#not">6. What the app does not do</a></li>
-          <li><a href="#delete">7. Keeping and deleting</a></li>
-          <li><a href="#others">8. Other people in recordings</a></li>
-          <li><a href="#children">9. Children</a></li>
-          <li><a href="#rights">10. Your rights</a></li>
-          <li><a href="#changes">11. Changes</a></li>
-          <li><a href="#contact">12. Contact</a></li>
+          <li><a href="#availability">2. Current availability</a></li>
+          <li><a href="#records">3. What the app records</a></li>
+          <li><a href="#permissions">4. Permissions</a></li>
+          <li><a href="#camera">5. When the camera is active</a></li>
+          <li><a href="#storage">6. Where recordings are kept</a></li>
+          <li><a href="#sharing">7. Exporting and sharing</a></li>
+          <li><a href="#live">8. Connected live modes</a></li>
+          <li><a href="#paired">9. Paired live capture</a></li>
+          <li><a href="#participants">10. Recordings sent to the lab</a></li>
+          <li><a href="#hosted">11. Hosted mapping</a></li>
+          <li><a href="#testflight">12. TestFlight</a></li>
+          <li><a href="#not">13. What the app does not do</a></li>
+          <li><a href="#delete">14. Deleting recordings</a></li>
+          <li><a href="#others">15. Other people in recordings</a></li>
+          <li><a href="#children">16. Children</a></li>
+          <li><a href="#rights">17. Your rights</a></li>
+          <li><a href="#changes">18. Changes</a></li>
+          <li><a href="#contact">19. Contact</a></li>
         </ul>
       </nav>
     </aside>
@@ -92,94 +99,159 @@
 
       <h2 id="summary"><span class="n">1</span>Summary</h2>
       <ul>
-        <li>The App records camera frames, the phone's trajectory, LiDAR depth and GPS location, <strong>only while you
-          are recording</strong>.</li>
-        <li>Recordings are stored <strong>on your iPhone</strong>. They leave it only when you export them or upload them
-          to a server you choose.</li>
-        <li>The App has <strong>no account, no advertising, no analytics and no tracking</strong>, and the Developer does
-          not receive your recordings unless you upload them to a server the Developer operates.</li>
+        <li>An ordinary recording saves RGB images, timestamps, camera intrinsics, ARKit tracking and poses,
+          <strong>microphone audio</strong>, LiDAR depth and confidence where available, and GPS and heading if you allow
+          location.</li>
+        <li>Recordings are saved <strong>on your iPhone</strong>. A copy leaves the phone when you export or share it.</li>
+        <li>The <strong>connected live modes</strong> send images and tracking data to a receiver computer or to a paired
+          iPhone while they are connected, which can begin before you press Start (sections 8 and 9).</li>
+        <li>Recordings that invited participants choose to send are received by the Developer and the Developer's lab,
+          stored in Singapore and kept for <strong>at most six months</strong> (section 10).</li>
+        <li>The App has no account, no advertising and no third-party analytics or tracking SDKs. Apple TestFlight may
+          give the Developer usage and crash data under Apple's terms (section 12).</li>
       </ul>
 
-      <h2 id="records"><span class="n">2</span>What the app records</h2>
+      <h2 id="availability"><span class="n">2</span>Current availability</h2>
+      <p>The App is in an invited research/testing pilot. Participants record datasets on their iPhones and share selected
+        copies using the instructions in their invitation. No hosted mapping service is available (section 11).</p>
+
+      <h2 id="records"><span class="n">3</span>What the app records</h2>
+      <p>An ordinary recording is saved on the phone as a dataset folder with the following data:</p>
       <table class="lg-table">
         <thead><tr><th>Data</th><th>What it is</th><th>Why</th></tr></thead>
         <tbody>
-          <tr><td>Camera frames</td><td>Images from the rear camera during a recording, with the camera's calibration
+          <tr><td>Camera images</td><td>RGB images from the rear camera, with their timestamps and the camera's intrinsics
             (focal length, image size)</td><td>To build a visual map and recognize the place later</td></tr>
-          <tr><td>Trajectory</td><td>The phone's position and orientation for each frame, estimated by ARKit from the
-            camera and motion sensors</td><td>Odometry between frames when building the map</td></tr>
-          <tr><td>LiDAR depth</td><td>Depth maps from the LiDAR scanner, on devices that have one</td><td>The map's
-            scale and 3D geometry</td></tr>
-          <tr><td>GPS location</td><td>Latitude, longitude, altitude and their accuracy, from Location Services</td><td>To
-            place the recording on the globe and relate outdoor sessions</td></tr>
-          <tr><td>Recording details</td><td>Timestamps, the device model and iOS version, and the App's settings for
-            the recording</td><td>To process the recording correctly</td></tr>
+          <tr><td>ARKit tracking</td><td>The phone's position and orientation for each frame and ARKit's tracking state,
+            estimated from the camera and motion sensors</td><td>Odometry between frames when building the map</td></tr>
+          <tr><td>Microphone audio</td><td>Audio from the microphone for the length of the recording, saved as
+            <code>audio.m4a</code></td><td>Part of the recorded dataset</td></tr>
+          <tr><td>LiDAR depth</td><td>Depth maps and their confidence from the LiDAR scanner, on devices that have
+            one</td><td>The map's scale and 3D geometry</td></tr>
+          <tr><td>GPS and heading</td><td>Optional: position, altitude, compass heading and their accuracy, only if you
+            allow Location Services</td><td>To place the recording on the globe and relate outdoor sessions</td></tr>
+          <tr><td>Recording details</td><td>The capture settings, the session identifier and, in paired capture, the rig
+            identifier</td><td>To process the recording correctly</td></tr>
         </tbody>
       </table>
-      <p>Images and GPS together can show where you were and when, and who or what was around you. Treat recordings as
-        personal data.</p>
+      <p>Images, audio, locations and identifiers can be personal data. They can show or let someone work out where you
+        were and when, who or what was around you, and which device made the recording. Treat recordings as personal
+        data. The Developer does not promise that recorded data cannot be linked to a person or a device.</p>
 
-      <h2 id="permissions"><span class="n">3</span>Permissions</h2>
+      <h2 id="permissions"><span class="n">4</span>Permissions</h2>
       <ul>
-        <li><strong>Camera</strong>: needed to record images, ARKit tracking and LiDAR depth. Used only while a recording
-          or its preview is on screen.</li>
-        <li><strong>Location (while using the App)</strong>: needed to add GPS to recordings. The App does not track your
-          location in the background. You can decline it and still record, without GPS.</li>
-        <li><strong>Local network or internet access</strong>: used only when you upload a recording.</li>
+        <li><strong>Camera</strong>: needed for the live preview, recording, ARKit tracking, LiDAR depth and the connected
+          live modes.</li>
+        <li><strong>Microphone</strong>: needed to save audio with ordinary recordings.</li>
+        <li><strong>Location (while using the App)</strong>: optional. If you allow it, GPS position and heading are added
+          to recordings and to live data. The App does not track your location in the background. You can decline it and
+          still record, without GPS.</li>
+        <li><strong>Bluetooth and Local Network</strong>: used by the connected live modes, to find and connect to a
+          receiver computer or a paired iPhone and to send data to it.</li>
       </ul>
       <p>You can change these permissions at any time in iOS Settings &gt; Privacy &amp; Security.</p>
 
-      <h2 id="storage"><span class="n">4</span>Where recordings are kept</h2>
-      <p>Recordings are saved in the App's storage on your iPhone. They are protected by iOS like other app data, and they
-        may be included in your device backups (iCloud or computer) if you have backups turned on, under Apple's
-        terms for those backups.</p>
+      <h2 id="camera"><span class="n">5</span>When the camera is active</h2>
+      <p>The camera is active for the live preview, for recording and for the connected live modes, not only while a
+        recording runs. While the preview is on screen and nothing is being recorded, the App processes camera and ARKit
+        data on the phone to show the preview and the tracking state. In a connected live
+        mode, data can be sent before you press Start (section 8).</p>
 
-      <h2 id="sharing"><span class="n">5</span>Exporting and uploading</h2>
-      <p>A recording leaves your phone only when you choose:</p>
+      <h2 id="storage"><span class="n">6</span>Where recordings are kept</h2>
+      <p>Recordings are saved in the App's storage on your iPhone, which the Files app shows as On My iPhone &gt;
+        CROSS_Capture. They are protected by iOS like other app data, and they may be included in your device backups
+        (iCloud or computer) if you have backups turned on, under Apple's terms for those backups.</p>
+
+      <h2 id="sharing"><span class="n">7</span>Exporting and sharing</h2>
+      <p>A recording you made in ordinary mode leaves your phone only when you choose:</p>
       <ul>
-        <li><strong>Export</strong>: through the iOS share sheet (for example Files, AirDrop or another app). Where it goes
-          and who can see it then depends on the destination you pick.</li>
-        <li><strong>Upload</strong>: to the server whose address you set in the App. The server is run by its operator
-          (you, your organization or someone else), whose own policies apply to recordings stored there. Upload only to
-          servers you trust, and prefer an address that starts with <code>https://</code>, which encrypts the transfer.</li>
+        <li><strong>Export</strong>: through the iOS share sheet from the App's Recordings screen, or by copying the
+          folder in Files or Finder (for example to Files, AirDrop or another app). Where it goes and who can see it then
+          depends on the destination you pick. An exported dataset includes the audio and LiDAR depth where they were
+          recorded.</li>
+        <li><strong>Sending a recording to the lab</strong>: as an invited participant, using the transfer instructions in
+          your invitation. Section 10 says what happens to it.</li>
       </ul>
-      <p>The Developer does not sell, rent or share your recordings with anyone, and does not receive them unless you
-        upload them to a server the Developer operates; in that case they are used only to build and evaluate maps for
-        you or for the research project you were recording for, and are deleted on request.</p>
 
-      <h2 id="not"><span class="n">6</span>What the app does not do</h2>
+      <h2 id="live"><span class="n">8</span>Connected live modes</h2>
+      <p>In a connected live mode the App streams data from the phone to a receiver computer while it is connected:</p>
+      <ul>
+        <li>Data can be sent as soon as you <strong>Connect</strong>, before you press Start. Pressing
+          <strong>Stop</strong> ends the recording but does not end the live connection: disconnect to stop sending.</li>
+        <li>Live packets contain images, timestamps, camera intrinsics and capture settings, poses and tracking state,
+          GPS if you allowed location, rig and session identifiers, and the phone's identifierForVendor (a device
+          identifier iOS gives the App on that phone). Current live packets do not contain audio or LiDAR depth; ordinary
+          exported datasets include them where available.</li>
+        <li>In this version you enter the receiver as a bare hostname or IP address (not an <code>https://</code> URL).
+          The App connects to it over HTTP on port 8780 and TCP on port 8770, <strong>without app-level encryption (TLS) and
+          without authenticating the receiver</strong>. Anyone who can reach that traffic on the network can read it, and the
+          App cannot confirm that the receiver is the computer you meant. Use this workflow only on a separately configured,
+          protected network that you or your organization controls.</li>
+        <li>The receiver is run by whoever operates it, whose own policies apply to data it stores. No production upload
+          endpoint is currently assigned to the App, and the Developer does not run a public receiver.</li>
+      </ul>
+
+      <h2 id="paired"><span class="n">9</span>Paired live capture</h2>
+      <p>In paired live capture two iPhones record together: phone B sends its images and observations (the data listed
+        in section 8) to phone A over Bluetooth and the local network. This happens even when the destination is
+        <strong>Save on Phone A</strong>: B's images and observations are then stored on phone A, and whoever controls
+        phone A can see, export or share them. Pair only with phones whose owners you trust. Location is optional on
+        each phone: if it is not allowed on a phone, that phone sends no GPS.</p>
+
+      <h2 id="participants"><span class="n">10</span>Recordings sent to the lab</h2>
+      <p>Selected recordings voluntarily provided by invited participants are received by the Developer and the
+        Developer's lab for capture testing and mapping evaluation, stored in Singapore, and retained for at most six
+        months. Access to them is limited to the test team; they are not sold, rented or shared with anyone else.</p>
+      <p>For access or deletion requests, contact Jiaming Wang at <a href="mailto:e0774920@u.nus.edu">e0774920@u.nus.edu</a>.
+        Provide the sequence identifier and submission details so the recording can be located. Do not send a whole
+        recording merely to make a deletion request.</p>
+
+      <h2 id="hosted"><span class="n">11</span>Hosted mapping</h2>
+      <p>No hosted mapping service is available: its deployment has not been decided. Participants receive the actual
+        transfer instructions and a data notice before they send recordings. If a hosted service is set up, this policy
+        will be updated first with who operates it, where it is hosted and how transfers are secured.</p>
+
+      <h2 id="testflight"><span class="n">12</span>TestFlight</h2>
+      <p>Pilot builds are distributed through Apple TestFlight. Under Apple's terms, TestFlight may give the Developer
+        usage data, crash reports and the feedback you send through TestFlight. This is separate from the data the App
+        records, and the App itself contains no third-party analytics SDK. Apple's handling of TestFlight data is
+        governed by Apple's own privacy policy.</p>
+
+      <h2 id="not"><span class="n">13</span>What the app does not do</h2>
       <ul>
         <li>It has no user accounts and asks for no name, email or other contact details.</li>
-        <li>It contains no advertising, no analytics and no third-party tracking or data-collection SDKs.</li>
-        <li>It does not track you across apps or websites, and does not link data to your identity.</li>
-        <li>It does not record audio, and does not access your photos, contacts or other apps' data.</li>
+        <li>It contains no advertising and no third-party analytics, tracking or data-collection SDKs.</li>
+        <li>It does not track you across other companies' apps or websites.</li>
+        <li>It does not access your photos, contacts or other apps' data.</li>
       </ul>
 
-      <h2 id="delete"><span class="n">7</span>Keeping and deleting</h2>
-      <p>Recordings stay on your phone until you delete them. Delete a single recording in the App, or delete the App to
-        remove all of its recordings from the phone. Copies you exported or uploaded are not affected: delete those where
-        they are stored, or ask the server's operator to delete them.</p>
+      <h2 id="delete"><span class="n">14</span>Deleting recordings</h2>
+      <p>The App's Recordings screen lets you view and export recordings; it does not delete them. Delete recordings in
+        Files &gt; On My iPhone &gt; CROSS_Capture on the phone, or through Finder on a connected Mac. Removing the App
+        removes its local storage, with the recordings in it, from the phone.</p>
+      <p>Neither of these deletes copies elsewhere: exports, data held by a receiver or a paired phone, recordings sent to
+        the lab, and backups must be deleted where they are stored. For recordings sent to the lab, see section 10.</p>
 
-      <h2 id="others"><span class="n">8</span>Other people in recordings</h2>
-      <p>Recordings can show people who did not agree to be recorded. Please follow the <a href="../terms/#use">recording
-        rules in the Terms of Use</a>, avoid recording people where you can, and delete or blur recordings when someone asks
-        you to.</p>
+      <h2 id="others"><span class="n">15</span>Other people in recordings</h2>
+      <p>Recordings can show and capture the voices of people who did not agree to be recorded. Please follow the
+        <a href="../terms/#use">recording rules in the Terms of Use</a>, avoid recording people where you can, and delete or
+        blur recordings when someone asks you to.</p>
 
-      <h2 id="children"><span class="n">9</span>Children</h2>
+      <h2 id="children"><span class="n">16</span>Children</h2>
       <p>The App is not directed to children under 13 and does not knowingly collect information from them.</p>
 
-      <h2 id="rights"><span class="n">10</span>Your rights</h2>
-      <p>Because recordings stay under your control on your phone, you can see, export and delete them yourself at any
-        time. If you uploaded recordings to a server the Developer operates, you can ask for a copy or for their deletion
-        by writing to the contact below; you may also have further rights under the data protection law where you live,
-        and you can contact the Developer to exercise them.</p>
+      <h2 id="rights"><span class="n">17</span>Your rights</h2>
+      <p>You can see, export and delete the recordings on your own phone yourself at any time. For recordings you sent to
+        the lab, you can ask for access or deletion as section 10 describes. You may also have further rights under the
+        data protection law where you live, and you can contact the Developer to exercise them.</p>
 
-      <h2 id="changes"><span class="n">11</span>Changes</h2>
+      <h2 id="changes"><span class="n">18</span>Changes</h2>
       <p>If the App's handling of data changes, this policy will be updated on this page with a new effective date before
         the change takes effect.</p>
 
-      <h2 id="contact"><span class="n">12</span>Contact</h2>
-      <p>Questions about privacy go to Jiaming Wang at <a href="mailto:jiaming.wang@me.com">jiaming.wang@me.com</a>.</p>
+      <h2 id="contact"><span class="n">19</span>Contact</h2>
+      <p>Questions about privacy, and access or deletion requests, go to Jiaming Wang at
+        <a href="mailto:e0774920@u.nus.edu">e0774920@u.nus.edu</a>.</p>
     </article>
   </div>
 </main>

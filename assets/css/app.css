@@ -78,3 +78,10 @@
   .lg-table td:first-child { color: var(--ink); font-weight: 500; }
 }
 .lg-table + p { margin-top: 1em; }
+
+/* app page: the availability note under the intro statement, the lead above the record list, a three-column list */
+.ap-note { max-width: 36em; font-size: 16px; line-height: 1.5; color: var(--ink-2); padding: 10px 0 0; border-top: 1px solid var(--rule); }
+.ap-note strong { color: var(--ink); font-weight: 600; }
+.ap-lead { grid-column: 1 / 9; font-size: 17px; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+@media (max-width: 1100px) { .ap-lead { grid-column: 1 / -1; } }
+@media (min-width: 1001px) { .ap-cols--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

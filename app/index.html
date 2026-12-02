@@ -6,13 +6,13 @@
   <!-- apply the saved theme (or ?theme=dark|light) before first paint -->
   <script>document.documentElement.classList.add('js');try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('cross-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <title>CROSS Capture: Record Walks on iPhone for CROSS Maps</title>
-  <meta name="description" content="CROSS Capture is an iPhone app that records camera frames, the ARKit trajectory, LiDAR depth and GPS while you walk, for building and relocalizing in CROSS maps.">
+  <meta name="description" content="CROSS Capture is an iPhone app that records camera images, ARKit tracking, microphone audio, LiDAR depth and optional GPS while you walk, for building and relocalizing in CROSS maps.">
   <link rel="canonical" href="https://jiaming.im/CROSS/app/">
   <meta name="robots" content="index, follow">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CROSS">
   <meta property="og:title" content="CROSS Capture: record a walk on your iPhone, map it with CROSS">
-  <meta property="og:description" content="An iPhone app that records camera frames, the ARKit trajectory, LiDAR depth and GPS, for mapping and relocalization with CROSS.">
+  <meta property="og:description" content="An iPhone app that records camera images, ARKit tracking, microphone audio, LiDAR depth and optional GPS, for mapping and relocalization with CROSS.">
   <meta property="og:url" content="https://jiaming.im/CROSS/app/">
   <meta name="twitter:card" content="summary">
   <meta name="theme-color" content="#000000">
@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="../assets/css/chrome.css">
   <link rel="stylesheet" href="../assets/css/site.css">
   <link rel="stylesheet" href="../assets/css/app.css">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "CROSS Capture", "operatingSystem": "iOS", "applicationCategory": "UtilitiesApplication", "url": "https://jiaming.im/CROSS/app/", "description": "An iPhone app that records camera frames, the ARKit trajectory, LiDAR depth and GPS while you walk, for mapping and relocalization with CROSS.", "author": {"@type": "Person", "name": "Jiaming Wang", "url": "https://jiaming.im/"}, "isPartOf": {"@id": "https://jiaming.im/CROSS/#website"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "CROSS Capture", "operatingSystem": "iOS", "applicationCategory": "UtilitiesApplication", "url": "https://jiaming.im/CROSS/app/", "description": "An iPhone app that records camera images, ARKit tracking, microphone audio, LiDAR depth and optional GPS while you walk, for mapping and relocalization with CROSS.", "author": {"@type": "Person", "name": "Jiaming Wang", "url": "https://jiaming.im/"}, "isPartOf": {"@id": "https://jiaming.im/CROSS/#website"}}</script>
 </head>
 <body class="app" id="top">
 <!-- partial:header -->
@@ -72,18 +72,25 @@
         <p class="sx-statement">Walk through a place with your iPhone. CROSS Capture records <strong>what the camera sees and
           where the phone was</strong>, so CROSS can <strong>build a map</strong> of the place and
           <strong>relocalize</strong> in it on a later visit.</p>
+        <p class="ap-note"><strong>Current availability: invited research/testing pilot.</strong> Participants record
+          datasets on their iPhones and share selected copies using the invitation instructions. The hosted mapping
+          deployment is still being decided.</p>
         <div class="btn-row">
-          <span class="btn btn-primary" aria-disabled="true">App Store: coming soon</span>
+          <span class="btn btn-primary" aria-disabled="true">Invited pilot only</span>
           <a class="btn" href="../docs/">CROSS documentation</a>
         </div>
       </div>
       <div class="ap-intro-side">
         <ul class="ap-facts" aria-label="About the app">
           <li><span>Platform</span><span>iPhone with iOS and ARKit; LiDAR depth on iPhone Pro models</span></li>
-          <li><span>Records</span><span>camera frames, ARKit trajectory, LiDAR depth, GPS</span></li>
-          <li><span>Your data</span><span>stays on your phone unless you export it or upload it to a server you choose</span></li>
-          <li><span>Account</span><span>none; no ads, no analytics, no tracking</span></li>
+          <li><span>Records</span><span>RGB images, timestamps, camera intrinsics, ARKit tracking and poses, microphone audio,
+            LiDAR depth and confidence where available, optional GPS and heading</span></li>
+          <li><span>Availability</span><span>invited research/testing pilot</span></li>
+          <li><span>Your data</span><span>saved on your iPhone; it leaves the phone when you export or share a copy, or when
+            you use a connected live mode (see the <a class="sx-link" href="privacy/#live">Privacy Policy</a>)</span></li>
+          <li><span>Account</span><span>none; no ads, no third-party analytics or tracking SDKs</span></li>
           <li><span>Developer</span><span>Jiaming Wang</span></li>
+          <li><span>Contact</span><span><a class="sx-link" href="mailto:e0774920@u.nus.edu">e0774920@u.nus.edu</a></span></li>
         </ul>
       </div>
     </div>
@@ -92,18 +99,27 @@
   <section aria-labelledby="ap-rec">
     <div class="sx-head"><h2 class="sx-h" id="ap-rec">What it records</h2></div>
     <div class="sx-grid ap-sec">
-      <div class="ap-cols">
-        <div class="ap-item"><span class="n">01</span><h3>Camera frames</h3>
-          <p>Images from the iPhone's camera along the walk. CROSS uses them to recognize the place and to estimate where
-            the phone is in the map.</p></div>
-        <div class="ap-item"><span class="n">02</span><h3>Trajectory</h3>
-          <p>The phone's position and orientation for every frame, from ARKit's visual-inertial tracking. CROSS uses it as
-            odometry between frames.</p></div>
+      <p class="ap-lead">Ordinary recordings include RGB images, timestamps, camera intrinsics and ARKit tracking/poses,
+        microphone audio, available LiDAR depth/confidence and optional authorized GPS/heading.</p>
+      <div class="ap-cols ap-cols--3">
+        <div class="ap-item"><span class="n">01</span><h3>Camera images</h3>
+          <p>RGB images from the iPhone's camera along the walk, with their timestamps and the camera's intrinsics. CROSS
+            uses them to recognize the place and to estimate where the phone is in the map.</p></div>
+        <div class="ap-item"><span class="n">02</span><h3>ARKit tracking</h3>
+          <p>The phone's position and orientation for every frame and ARKit's tracking state, from visual-inertial
+            tracking. CROSS uses it as odometry between frames.</p></div>
         <div class="ap-item"><span class="n">03</span><h3>LiDAR depth</h3>
-          <p>Depth maps from the LiDAR scanner on iPhone Pro models, which give the map its metric scale and geometry.</p></div>
-        <div class="ap-item"><span class="n">04</span><h3>GPS location</h3>
-          <p>Latitude and longitude from the phone's location services, to place a recording on the globe and to tie
-            outdoor sessions together.</p></div>
+          <p>Depth maps and their confidence from the LiDAR scanner, on iPhone models that have one. They give the map
+            its metric scale and geometry.</p></div>
+        <div class="ap-item"><span class="n">04</span><h3>Microphone audio</h3>
+          <p>Ordinary recordings save the microphone's audio with the images, in <span class="ap-code">audio.m4a</span>.
+            The app asks for microphone permission.</p></div>
+        <div class="ap-item"><span class="n">05</span><h3>GPS and heading</h3>
+          <p>Optional, and only if you allow Location Services: position and compass heading, to place a recording on
+            the globe and tie outdoor sessions together.</p></div>
+        <div class="ap-item"><span class="n">06</span><h3>Recording details</h3>
+          <p>The capture settings and the identifiers of the session (and of the rig, in paired capture), so that the
+            recording can be processed correctly.</p></div>
       </div>
     </div>
   </section>
@@ -115,12 +131,14 @@
         <div class="ap-item"><span class="n">01</span><h3>Record</h3>
           <p>Start a recording and walk the route at a normal pace. Turn through corners and revisit places you have
             seen: loops help the map close.</p></div>
-        <div class="ap-item"><span class="n">02</span><h3>Keep or send</h3>
-          <p>The recording is saved on the phone. Export it through the share sheet (Files, AirDrop), or upload it to a
-            server you set in the app.</p></div>
+        <div class="ap-item"><span class="n">02</span><h3>Keep or share</h3>
+          <p>The recording is saved on the phone, in Files &gt; On My iPhone &gt; CROSS_Capture. Export a copy through
+            the share sheet (Files, AirDrop). Pilot participants share selected recordings as their invitation
+            describes.</p></div>
         <div class="ap-item"><span class="n">03</span><h3>Map with CROSS</h3>
-          <p>Run CROSS on the recording to build a map. The ARKit trajectory serves as the odometry
-            (<span class="ap-code">mono_wheel</span> mode with the VIO overlay; see the <a class="sx-link" href="../docs/#modes">sensor modes</a>).</p></div>
+          <p>Run the open-source CROSS on the recording to build a map. The ARKit trajectory serves as the odometry
+            (<span class="ap-code">mono_wheel</span> mode with the VIO overlay; see the <a class="sx-link" href="../docs/#modes">sensor modes</a>).
+            No hosted mapping service is offered yet.</p></div>
         <div class="ap-item"><span class="n">04</span><h3>Come back</h3>
           <p>Record the same place another day, at night or after things moved. CROSS relocalizes the new session in
             the stored map and extends it.</p></div>
@@ -131,13 +149,15 @@
   <section class="sx-band sx-band--yellow" aria-labelledby="ap-priv">
     <h2 class="sr-only" id="ap-priv">Privacy at a glance</h2>
     <div class="sx-grid ap-band">
-      <p class="sx-statement sx-statement--md">Recordings belong to you. They <strong>stay on your iPhone</strong> until you
-        export them or upload them to a server <strong>you</strong> choose. The app has no account, no advertising, no
-        analytics and no tracking.</p>
+      <p class="sx-statement sx-statement--md">Recordings are <strong>saved on your iPhone</strong>. A copy leaves it when you
+        export or share it, and the connected live modes <strong>send images and tracking</strong> to the receiver or
+        phone you connect to. The app has no account, no advertising and no third-party analytics or tracking.</p>
       <ul class="ap-facts" aria-label="Privacy facts">
-        <li><span>Camera</span><span>only while you record</span></li>
-        <li><span>Location</span><span>only while the app is in use</span></li>
-        <li><span>Delete</span><span>a recording in the app, or the app</span></li>
+        <li><span>Camera</span><span>The camera is active for the live preview, recording and connected live modes.</span></li>
+        <li><span>Microphone</span><span>audio is saved with ordinary recordings</span></li>
+        <li><span>Location</span><span>optional; only while the app is in use</span></li>
+        <li><span>Delete</span><span>Delete recordings in Files &gt; On My iPhone &gt; CROSS_Capture. Copies already
+          exported or shared must be deleted from their destinations separately.</span></li>
       </ul>
     </div>
   </section>
@@ -146,13 +166,14 @@
     <div class="sx-head"><h2 class="sx-h" id="ap-more">Support and legal</h2></div>
     <div class="sx-grid ap-sec">
       <div class="ap-links">
-        <a href="mailto:jiaming.wang@me.com?subject=CROSS%20Capture"><span class="t">Support</span>
-          <span class="d">Questions, bug reports and feature requests: jiaming.wang@me.com. Issues with CROSS itself can also
-            go to <span class="nowrap">GitHub</span>.</span></a>
+        <a href="mailto:e0774920@u.nus.edu?subject=CROSS%20Capture"><span class="t">Support</span>
+          <span class="d">App questions, feedback, support, and privacy, access or deletion requests: e0774920@u.nus.edu.
+            Issues with CROSS itself can also go to <span class="nowrap">GitHub</span>.</span></a>
         <a href="terms/"><span class="t">Terms of Use</span>
           <span class="d">The terms for using CROSS Capture: your recordings, recording responsibly, safety, warranty.</span></a>
         <a href="privacy/"><span class="t">Privacy Policy</span>
-          <span class="d">What the app records, where it is stored, when it leaves your phone, and how to delete it.</span></a>
+          <span class="d">What the app records, when data leaves your phone, what the lab keeps and for how long, and how to
+            delete it.</span></a>
       </div>
     </div>
   </section>
